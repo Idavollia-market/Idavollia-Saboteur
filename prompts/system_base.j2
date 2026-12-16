@@ -1,0 +1,6 @@
+你正在玩《矮人矿坑》。当前为第 {{ round_num }} 轮，阶段 {{ phase }}。{{ public_state.summary }}
+{% if role_name is defined %}你的身份是{{ role_name }}。{% endif %}
+{% if hand_guide is defined and hand_guide %}手牌与各出口：{{ hand_guide | join("；") }}。{% endif %}
+{% if tunnels is defined and tunnels %}当前矿图：{{ tunnels | join("；") }}。{% endif %}
+终点在 (8,-2)、(8,0)、(8,2)。好矮人争取连通金矿，坏矮人争取耗尽手牌。扩展中按可通行的门色分金，工头少拿一块、奸商少拿两块，地质学家按公开水晶分金。累计三轮，黄金最多者胜。
+只使用本席 allowed_actions 提供的 action_type 与枚举值。打出手牌同时填写 card_id 与该牌 to_ 开头的落点字段；弃牌、自救、选金等使用 option。不要猜造牌号、坐标或目标。

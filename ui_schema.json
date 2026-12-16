@@ -1,0 +1,273 @@
+{
+  "schema_version": "1.2",
+  "phase_labels": {
+    "setup": "选择版本",
+    "dig": "开采矿道",
+    "draft": "挑选金牌",
+    "steal": "轮末偷窃",
+    "rest": "轮间结算",
+    "over": "三轮总分"
+  },
+  "rules_guide": {
+    "title": "矮人矿坑 · 矿工手册",
+    "sections": [
+      {
+        "heading": "开矿与胜负",
+        "paragraphs": [
+          "首席按人数选择基础版（3–10 人）或二代扩展（2–12 人）。首席先手，之后顺座行动。三轮分别洗牌换身份，下一轮由上轮最后出牌者的下家先手。终局累计黄金最多者获胜，同分并列。",
+          "起点与三张暗置终点之间各留七列。三张终点中只有一张金矿。暗置牌背相同；藏宝图结果及手中黄金可在自己的私密抽屉查看。"
+        ]
+      },
+      {
+        "heading": "铺设与查矿",
+        "paragraphs": [
+          "选择手牌，按需要切换正放或倒放，再点选矿图上的亮格。新牌须与已有牌相邻，各边开口必须相合，至少一段可以通到起点。断路不能穿过，桥的横竖两道与双弯道的两段互不相通。地图可以向任意方向延伸。",
+          "梯道可以贴着断开的坑道，直接通往入口，但不能紧邻任何终点。金矿被连通即结束该轮。遇到石头时翻开，朝来路摆好，继续开采。塌方可以移除普通坑道、门、桥或梯子。"
+        ]
+      },
+      {
+        "heading": "手牌与工具",
+        "paragraphs": [
+          "基础版按人数发 6 张（3–5 人）、5 张（6–7 人）或 4 张（8–10 人）。打出一张坑道或行动牌，也可以暗弃一张，随后补一张。矿车、矿灯或矿镐损坏时不能铺路，修理牌每次只修一种。牌库用尽后不再补牌，跳过空手的矿工，全员空手则坏矮人得胜。",
+          "二代将基础 67 张和新增 51 张洗在一起，暗移除 10 张，每人发 6 张。可以一次暗弃 1–3 张，尽量补足同等张数；也可以暗弃恰好两张，移除自己面前一张状态牌，只补一张。开采时可在「矿井补给」中选牌确认，或在标准操作栏提交同一行动。"
+        ]
+      },
+      {
+        "heading": "身份与分金",
+        "paragraphs": [
+          "基础版每轮多备一张身份。挖通金矿时按好矮人人数抽金牌，由挖通者起逆座轮选，好矮人各取一张；若挖通者为坏矮人，由其右手侧首个好矮人先选。未挖通时，坏矮人有 1、2–3、4 名则每人分得 4、3、2 块黄金。",
+          "二代使用全部 15 张身份牌。按本中文存档，两色矿队分别检查能否绕过异色门到达金矿，与最后由谁铺路无关。工头只需有人挖通，奸商两种结果都可获利。获奖者为 1、2、3、4、5 人以上时，各得 5、4、3、2、1 块；工头少 1、奸商少 2，最低为零。地质学家另按矿图可见水晶数取金，两名时各取一半向下取整。"
+        ]
+      },
+      {
+        "heading": "扩展行动与轮末偷窃",
+        "paragraphs": [
+          "陷阱禁止铺路和分金，被困者不计入获奖人数。解放移除陷阱，打小手移除偷窃。侦查只给使用者看目标身份，交换帽子暗弃旧身份，目标从未发身份中取一张。交换手牌时，打出者先移走该牌，双方互换剩余全部手牌，只有对方补一张。",
+          "偷窃放在自己面前，同种状态不可叠加。分金后由最后打出偷窃者起顺座依次选择，每人可从一位有黄金的对手处取一块，也可放弃。本次刚偷来的金块不能转偷。"
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "title": "特殊坑道图例",
+    "images": [
+      {
+        "asset_id": "f1908",
+        "alt": "立交桥",
+        "caption": "上下与左右分别相通。"
+      },
+      {
+        "asset_id": "f1910",
+        "alt": "双弯道",
+        "caption": "两条转弯的矿道互不相通。"
+      },
+      {
+        "asset_id": "f1921",
+        "alt": "梯道",
+        "caption": "与入口及其他梯道连通。"
+      },
+      {
+        "asset_id": "f1917",
+        "alt": "水晶",
+        "caption": "每张可见水晶在结算时计一次。"
+      }
+    ]
+  },
+  "components": [
+    {
+      "component": "row"
+    },
+    {
+      "component": "sandbox_panel"
+    },
+    {
+      "component": "action_bar"
+    },
+    {
+      "component": "table_scene"
+    },
+    {
+      "component": "secret_drawer"
+    }
+  ],
+  "assets": {
+    "cover": "assets/cover.webp",
+    "table": "assets/table.webp",
+    "images": {
+      "back": "assets/back.webp",
+      "f1900": "assets/f1900.webp",
+      "f1901": "assets/f1901.webp",
+      "f1902": "assets/f1902.webp",
+      "f1903": "assets/f1903.webp",
+      "f1904": "assets/f1904.webp",
+      "f1905": "assets/f1905.webp",
+      "f1906": "assets/f1906.webp",
+      "f1907": "assets/f1907.webp",
+      "f1908": "assets/f1908.webp",
+      "f1908_r": "assets/f1908_r.webp",
+      "f1909": "assets/f1909.webp",
+      "f1909_r": "assets/f1909_r.webp",
+      "f1910": "assets/f1910.webp",
+      "f1910_r": "assets/f1910_r.webp",
+      "f1911": "assets/f1911.webp",
+      "f1911_r": "assets/f1911_r.webp",
+      "f1912": "assets/f1912.webp",
+      "f1912_r": "assets/f1912_r.webp",
+      "f1913": "assets/f1913.webp",
+      "f1913_r": "assets/f1913_r.webp",
+      "f1914": "assets/f1914.webp",
+      "f1914_r": "assets/f1914_r.webp",
+      "f1915": "assets/f1915.webp",
+      "f1915_r": "assets/f1915_r.webp",
+      "f1916": "assets/f1916.webp",
+      "f1916_r": "assets/f1916_r.webp",
+      "f1917": "assets/f1917.webp",
+      "f1917_r": "assets/f1917_r.webp",
+      "f1918": "assets/f1918.webp",
+      "f1918_r": "assets/f1918_r.webp",
+      "f1919": "assets/f1919.webp",
+      "f1919_r": "assets/f1919_r.webp",
+      "f1920": "assets/f1920.webp",
+      "f1920_r": "assets/f1920_r.webp",
+      "f1921": "assets/f1921.webp",
+      "f1921_r": "assets/f1921_r.webp",
+      "f1922": "assets/f1922.webp",
+      "f1922_r": "assets/f1922_r.webp",
+      "f1923": "assets/f1923.webp",
+      "f1923_r": "assets/f1923_r.webp",
+      "f1924": "assets/f1924.webp",
+      "f1924_r": "assets/f1924_r.webp",
+      "f1925": "assets/f1925.webp",
+      "f1925_r": "assets/f1925_r.webp",
+      "f1926": "assets/f1926.webp",
+      "f1926_r": "assets/f1926_r.webp",
+      "f1927": "assets/f1927.webp",
+      "f1927_r": "assets/f1927_r.webp",
+      "f1928": "assets/f1928.webp",
+      "f1928_r": "assets/f1928_r.webp",
+      "f1929": "assets/f1929.webp",
+      "f1929_r": "assets/f1929_r.webp",
+      "f1930": "assets/f1930.webp",
+      "f1930_r": "assets/f1930_r.webp",
+      "f1931": "assets/f1931.webp",
+      "f1931_r": "assets/f1931_r.webp",
+      "f1932": "assets/f1932.webp",
+      "f1932_r": "assets/f1932_r.webp",
+      "f1933": "assets/f1933.webp",
+      "f1933_r": "assets/f1933_r.webp",
+      "f200": "assets/f200.webp",
+      "f201": "assets/f201.webp",
+      "f202": "assets/f202.webp",
+      "f203": "assets/f203.webp",
+      "f204": "assets/f204.webp",
+      "f205": "assets/f205.webp",
+      "f206": "assets/f206.webp",
+      "f207": "assets/f207.webp",
+      "f208": "assets/f208.webp",
+      "f209": "assets/f209.webp",
+      "f210": "assets/f210.webp",
+      "f211": "assets/f211.webp",
+      "f211_r": "assets/f211_r.webp",
+      "f212": "assets/f212.webp",
+      "f212_r": "assets/f212_r.webp",
+      "f213": "assets/f213.webp",
+      "f213_r": "assets/f213_r.webp",
+      "f214": "assets/f214.webp",
+      "f214_r": "assets/f214_r.webp",
+      "f215": "assets/f215.webp",
+      "f215_r": "assets/f215_r.webp",
+      "f216": "assets/f216.webp",
+      "f216_r": "assets/f216_r.webp",
+      "f217": "assets/f217.webp",
+      "f217_r": "assets/f217_r.webp",
+      "f218": "assets/f218.webp",
+      "f218_r": "assets/f218_r.webp",
+      "f219": "assets/f219.webp",
+      "f219_r": "assets/f219_r.webp",
+      "f220": "assets/f220.webp",
+      "f220_r": "assets/f220_r.webp",
+      "f221": "assets/f221.webp",
+      "f221_r": "assets/f221_r.webp",
+      "f222": "assets/f222.webp",
+      "f222_r": "assets/f222_r.webp",
+      "f223": "assets/f223.webp",
+      "f223_r": "assets/f223_r.webp",
+      "f224": "assets/f224.webp",
+      "f224_r": "assets/f224_r.webp",
+      "f225": "assets/f225.webp",
+      "f225_r": "assets/f225_r.webp",
+      "f226": "assets/f226.webp",
+      "f226_r": "assets/f226_r.webp",
+      "f227": "assets/f227.webp",
+      "f227_r": "assets/f227_r.webp",
+      "f228": "assets/f228.webp",
+      "f228_r": "assets/f228_r.webp",
+      "f229": "assets/f229.webp",
+      "f229_r": "assets/f229_r.webp",
+      "f230": "assets/f230.webp",
+      "f230_r": "assets/f230_r.webp",
+      "f231": "assets/f231.webp",
+      "f231_r": "assets/f231_r.webp",
+      "f232": "assets/f232.webp",
+      "f232_r": "assets/f232_r.webp",
+      "f233": "assets/f233.webp",
+      "f233_r": "assets/f233_r.webp",
+      "f234": "assets/f234.webp",
+      "f234_r": "assets/f234_r.webp",
+      "f235": "assets/f235.webp",
+      "f235_r": "assets/f235_r.webp",
+      "f236": "assets/f236.webp",
+      "f236_r": "assets/f236_r.webp",
+      "f237": "assets/f237.webp",
+      "f237_r": "assets/f237_r.webp",
+      "f238": "assets/f238.webp",
+      "f238_r": "assets/f238_r.webp",
+      "f239": "assets/f239.webp",
+      "f239_r": "assets/f239_r.webp",
+      "f240": "assets/f240.webp",
+      "f240_r": "assets/f240_r.webp",
+      "f241": "assets/f241.webp",
+      "f2411": "assets/f2411.webp",
+      "f2412": "assets/f2412.webp",
+      "f2413": "assets/f2413.webp",
+      "f2414": "assets/f2414.webp",
+      "f2415": "assets/f2415.webp",
+      "f2416": "assets/f2416.webp",
+      "f2417": "assets/f2417.webp",
+      "f2418": "assets/f2418.webp",
+      "f2419": "assets/f2419.webp",
+      "f241_r": "assets/f241_r.webp",
+      "f242": "assets/f242.webp",
+      "f2420": "assets/f2420.webp",
+      "f242_r": "assets/f242_r.webp",
+      "f243": "assets/f243.webp",
+      "f243_r": "assets/f243_r.webp",
+      "f244": "assets/f244.webp",
+      "f244_r": "assets/f244_r.webp",
+      "f245": "assets/f245.webp",
+      "f245_r": "assets/f245_r.webp",
+      "f246": "assets/f246.webp",
+      "f246_r": "assets/f246_r.webp",
+      "f247": "assets/f247.webp",
+      "f247_r": "assets/f247_r.webp",
+      "f2529": "assets/f2529.webp",
+      "f2621": "assets/f2621.webp",
+      "f2622": "assets/f2622.webp",
+      "f2623": "assets/f2623.webp",
+      "f2624": "assets/f2624.webp",
+      "f2625": "assets/f2625.webp",
+      "f2626": "assets/f2626.webp",
+      "f2627": "assets/f2627.webp",
+      "f2628": "assets/f2628.webp",
+      "f2704": "assets/f2704.webp",
+      "f2704_r": "assets/f2704_r.webp",
+      "f2805": "assets/f2805.webp",
+      "f2903": "assets/f2903.webp",
+      "f2903_r": "assets/f2903_r.webp",
+      "f3000": "assets/f3000.webp",
+      "f3001": "assets/f3001.webp",
+      "f3002": "assets/f3002.webp",
+      "goal_back": "assets/goal_back.webp"
+    }
+  }
+}

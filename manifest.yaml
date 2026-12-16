@@ -1,0 +1,30 @@
+schema_version: "1.2"
+plugin_id: saboteur
+name: "矮人矿坑 1＋2"
+version: "1.0.3"
+engine_api_version: ">=1.0.0,<2.0.0"
+author: "AI Tabletop Engine contributors"
+license: "LicenseRef-UNLICENSED"
+description: "从矿井入口铺路到三张暗置终点，修好工具、辨认同伴，在三轮开采中争取最多黄金。含基础版与蓝绿矿队扩展。"
+tags: ["隐藏身份", "拼图", "卡牌"]
+category: card_board
+kind: wasm
+wasm_entry: plugin.wasm
+sandbox_limits: { max_memory_mb: 32, max_fuel_per_call: 10000000 }
+players: { min: 2, max: 12 }
+modes:
+  supports_local_solo: true
+  supports_remote_multiplayer: true
+  supports_all_ai_sim: true
+  requires_ai_gm: false
+capabilities:
+  floor_modes: [sequential]
+  channels: [public]
+  guest_install_required: false
+permissions: { network_access: false, filesystem_scope: plugin_assets_ro }
+ui:
+  sandbox_bundle:
+    panels:
+      mine: { entry: ui_bundle/index.html }
+      supplies: { entry: ui_bundle/supplies.html }
+integrity: { content_sha256: null }

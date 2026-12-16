@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>矮人矿坑 · 矿道图</title>
+  <link rel="stylesheet" href="panel.css">
+  <link rel="stylesheet" href="sprites.css">
+</head>
+<body>
+  <main id="stage">
+    <header><div><h1 id="heading">矮人矿坑</h1><p id="summary" aria-live="polite"></p></div>
+      <div id="stocks"><span data-anchor="pile:deck" id="draw"></span><span data-anchor="pile:discard" id="discard"></span></div>
+    </header>
+    <section id="seats" aria-label="矿工席位"></section>
+    <div id="play">
+      <section id="viewport" aria-label="矿道图"><div id="mine"></div></section>
+      <div id="side">
+        <div id="hand" data-anchor="zone:hand" aria-label="你的手牌"></div>
+        <section id="controls" aria-label="行动"></section>
+        <p id="feedback" role="status"></p>
+      </div>
+    </div>
+  </main>
+  <dialog id="tile-detail" aria-labelledby="tile-title">
+    <h2 id="tile-title"></h2><div id="tile-face"></div><p id="tile-text"></p>
+    <div class="dialog-actions"><button type="button" id="tile-close">关闭</button></div>
+  </dialog>
+  <div id="motion" aria-hidden="true"></div>
+  <aside id="queue" hidden><span id="cue"></span><button id="skip" type="button">跳过演出</button></aside>
+  <script src="motion-scheduler.js"></script>
+  <script src="panel-bridge.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>
