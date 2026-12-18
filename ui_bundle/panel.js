@@ -6,7 +6,7 @@
   const el = id => document.getElementById(id)
   const mine = el('mine'), hand = el('hand'), controls = el('controls')
   const motion = window.AtpSandboxMotion
-  const { art, node, choices, handCards, tableScene, observeSize, connect } = window.MinePanel
+  const { art, node, faceName, faceAsset, tileDetail, seatBadges, choices, handCards, observeSize, connect } = window.MinePanel
   let view
   let actionId = '', selectedKey = '', flipped = 0
   let previousAnchors = new Map()
@@ -17,7 +17,6 @@
     b.addEventListener('click', () => { scheduler.preempt(); fn() })
     return b
   }
-  const scene = () => tableScene(view)
   const active = () => actions().find(a => a.action_type === actionId)
   function location(key) {
     const path = /^\((-?\d+),(-?\d+)\) · (正放|倒放)$/.exec(key)
@@ -46,7 +45,7 @@
     const s = el('seats'); s.replaceChildren()
     view.players.forEach((seat,i) => {
       const state = view.public_state.seats[i]
-      const badge = scene()?.seats[i]?.badges?.map(x => x.label).join(' · ')
+      const badge = seatBadges(state).join(' · ')
       const pieces = [seat.seat_no + ' ' + seat.display_name, view.phase === 'setup' ? '' : state.count + ' 张', badge || '']
       if (state.score !== undefined) pieces.push(state.score + ' 金')
       const n = node('span', pieces.filter(Boolean).join(' · '), 'seat' + (view.active_speaker_id === seat.actor_id ? ' active' : ''))
@@ -54,12 +53,10 @@
     })
   }
   function inspectTile(tile) {
-    const id = 'cell:' + tile.pos.join(',')
-    const card = scene()?.zones.flatMap(zone => zone.cards).find(item => item.instance_id === id)
-    if (!card) return
-    el('tile-title').textContent = card.alt
-    el('tile-face').replaceChildren(art(card.asset_id))
-    el('tile-text').textContent = card.detail || ''
+    const label = '(' + tile.pos[0] + ',' + tile.pos[1] + ') ' + faceName(tile.face)
+    el('tile-title').textContent = label
+    el('tile-face').replaceChildren(art(faceAsset(tile.face, !!tile.flipped)))
+    el('tile-text').textContent = tileDetail(tile)
     el('tile-detail').showModal()
   }
   function showMine(a) {
@@ -242,7 +239,7 @@
         const start=previousAnchors.get(startKey)||now.get(startKey), end=now.get(endKey)
         if (end && (start || cue.kind==='flip')) {
           const a=(start || end).rect, b=end.rect
-          const width=Math.min(50,b.width || 45),height=width*1.43
+          const width=Math.min(96,b.width || 60),height=width*1.43
           const f=art(cue.card_asset || cue.subject?.asset_id || 'back')
           f.classList.add('fly')
           Object.assign(f.style,{left:(b.left+(b.width-width)/2)+'px',top:(b.top+(b.height-height)/2)+'px',width:width+'px',height:height+'px'})

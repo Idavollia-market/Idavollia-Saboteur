@@ -83,7 +83,6 @@ impl Offer {
             Some(Move::Play(_, Target::Tile(_)))
         );
         let mut field_schema = json!({
-            "type": "string",
             "title": if placement { "矿道坐标与方向" } else { &self.label },
         });
         if placement {

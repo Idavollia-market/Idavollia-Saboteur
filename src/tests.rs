@@ -364,7 +364,6 @@ fn private_checks_stay_with_the_inspector_and_hats_invalidate_old_information() 
             .any(|e| e.event_type == "identity_dealt")
     );
     let spec = viewer("p1", ViewerAccess::Spectator);
-    assert_eq!(b.context(&spec)["private_state"], json!({}));
     let projected = b.project(spec);
     assert_eq!(projected.private_state, json!({}));
     assert!(projected.allowed_actions.is_empty());
@@ -381,6 +380,20 @@ fn private_checks_stay_with_the_inspector_and_hats_invalidate_old_information() 
             .iter()
             .all(|p| p.get("role").is_none() && p.get("score").is_none())
     );
+    let p1_view = seat_view(&b, 0);
+    assert_eq!(p1_view.private_state["role"], next_role);
+    assert_eq!(p1_view.private_state["maps"][0], b.goals[0]);
+    let p2_view = seat_view(&b, 1);
+    assert!(p2_view.private_state["maps"][0].is_null());
+    assert!(p2_view.private_state.get("inspected").is_none());
+    assert!(p2_view.public_state["seats"][0]["count"].is_number());
+    let replay = b.project(viewer("gm", ViewerAccess::AuthorizedReplay));
+    assert_eq!(replay.private_state["goals"], json!(b.goals));
+    assert_eq!(
+        replay.private_state["all_players"].as_array().unwrap().len(),
+        3
+    );
+    assert!(replay.allowed_actions.is_empty());
 }
 
 #[test]
@@ -393,13 +406,7 @@ fn named_panels_follow_the_phase_and_keep_actions_scoped_to_the_acting_seat() {
         panel_id: "supplies".into(),
     };
     let setup = seat_view(&b, 0);
-    assert_eq!(setup.ui_directives[0], mine);
-    assert_eq!(
-        setup.ui_directives[1],
-        UiDirective::Row {
-            children: vec![UiDirective::ActionBar]
-        }
-    );
+    assert_eq!(setup.ui_directives, vec![mine.clone()]);
     assert_eq!(setup.allowed_actions[0].action_type, "choose_mode");
 
     perform(&mut b, "choose_mode", "expansion");
@@ -407,23 +414,20 @@ fn named_panels_follow_the_phase_and_keep_actions_scoped_to_the_acting_seat() {
     b.players[0].hand = vec![card("own-map", 210), card("own-tunnel", 220)];
     let acting = seat_view(&b, 0);
     assert_eq!(acting.ui_directives[0], mine);
-    let row = &acting.ui_directives[1];
-    assert_eq!(
-        serde_json::to_value(row).unwrap(),
-        json!({"component":"row","children":[{"component":"sandbox_panel","panel_id":"supplies"},{"component":"action_bar"}]})
-    );
+    assert_eq!(acting.ui_directives[1], supplies);
     assert_eq!(
         serde_json::to_value(&mine).unwrap(),
         json!({"component":"sandbox_panel","panel_id":"mine"})
     );
     assert!(matches!(
         acting.ui_directives[2],
-        UiDirective::TableScene { .. }
-    ));
-    assert!(matches!(
-        acting.ui_directives[3],
         UiDirective::SecretDrawer { .. }
     ));
+    assert_eq!(acting.ui_directives.len(), 3);
+    assert!(acting.ui_directives.iter().all(|ui| !matches!(
+        ui,
+        UiDirective::TableScene { .. } | UiDirective::ActionBar | UiDirective::Row { .. }
+    )));
     assert!(
         acting
             .allowed_actions
@@ -441,12 +445,7 @@ fn named_panels_follow_the_phase_and_keep_actions_scoped_to_the_acting_seat() {
     assert_eq!(projected.private_state, json!({}));
     for other in [seat_view(&b, 1), projected] {
         assert_eq!(other.ui_directives[0], mine);
-        assert_eq!(
-            other.ui_directives[1],
-            UiDirective::Row {
-                children: vec![supplies.clone()]
-            }
-        );
+        assert_eq!(other.ui_directives[1], supplies);
         assert!(other.allowed_actions.is_empty());
         assert!(!serde_json::to_string(&other).unwrap().contains("own-map"));
     }
@@ -458,43 +457,35 @@ fn named_panels_follow_the_phase_and_keep_actions_scoped_to_the_acting_seat() {
     assert_eq!(end.ui_directives[0], mine);
     assert!(matches!(
         end.ui_directives[1],
-        UiDirective::TableScene { .. }
-    ));
-    assert!(matches!(
-        end.ui_directives[2],
         UiDirective::SecretDrawer { .. }
     ));
-    assert_eq!(end.ui_directives.len(), 3);
+    assert_eq!(end.ui_directives.len(), 2);
 }
 
 #[test]
-fn standard_table_exposes_every_tile_and_each_private_hand_card_once() {
+fn mine_projection_lists_every_tile_and_each_private_hand_card_once() {
     let mut b = board(3, Mode::Base, &mut Seeded(5));
     b.tiles.extend((1..=6).map(|x| Tile::new(Pos(x, 0), 220)));
     let view = seat_view(&b, 0);
-    let zones = view
-        .ui_directives
-        .iter()
-        .find_map(|directive| match directive {
-            UiDirective::TableScene { zones, .. } => Some(zones),
-            _ => None,
-        })
-        .unwrap();
-    let hands: Vec<_> = zones.iter().filter(|z| z.slot == TableSlot::Hand).collect();
-    assert_eq!(hands.len(), b.players[0].hand.len());
-    for (z, card) in hands.iter().zip(&b.players[0].hand) {
-        assert_eq!(z.cards.len(), 1);
-        assert_eq!(z.cards[0].instance_id.as_deref(), Some(card.id.as_str()));
-    }
-    let anchors: Vec<_> = zones
-        .iter()
-        .filter(|z| z.slot == TableSlot::Center || z.id.starts_with("row_"))
-        .flat_map(|z| &z.cards)
-        .filter_map(|c| c.instance_id.as_ref())
-        .collect();
-    assert_eq!(anchors.len(), b.tiles.len());
+    assert!(view.ui_directives.iter().all(|ui| !matches!(
+        ui,
+        UiDirective::TableScene { .. }
+    )));
+    let tiles = view.public_state["tiles"].as_array().unwrap();
+    assert_eq!(tiles.len(), b.tiles.len());
     for t in &b.tiles {
-        assert!(anchors.contains(&&t.pos.anchor()));
+        let shown = tiles
+            .iter()
+            .find(|row| row["pos"] == json!([t.pos.0, t.pos.1]))
+            .unwrap();
+        assert_eq!(shown["face"], json!(t.face));
+        assert_eq!(shown["flipped"], json!(t.flipped));
+    }
+    let hand = view.private_state["hand"].as_array().unwrap();
+    assert_eq!(hand.len(), b.players[0].hand.len());
+    for (shown, card) in hand.iter().zip(&b.players[0].hand) {
+        assert_eq!(shown["card_id"], json!(card.id));
+        assert_eq!(shown["face"], json!(card.face));
     }
 }
 

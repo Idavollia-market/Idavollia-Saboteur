@@ -3,7 +3,7 @@
  */
 (() => {
   'use strict'
-  const { art, node, choices, handCards, tableScene, observeSize, connect } = window.MinePanel
+  const { art, node, seatBadges, choices, handCards, observeSize, connect } = window.MinePanel
   const el = id => document.getElementById(id)
   const confirm = el('confirm'), hand = el('hand'), operations = el('operations')
   const reportSize = observeSize(el('supplies'))
@@ -22,10 +22,11 @@
     if (!view) return
     const state = view.public_state
     el('stock-counts').textContent = '牌库 ' + state.draw + ' · 弃牌 ' + state.discard
-    const seats = tableScene(view)?.seats || []
-    const marked = seats.filter(seat => seat.badges?.length).map(seat => {
-      const player = view.players.find(p => p.actor_id === seat.actor_id)
-      return (player?.display_name || seat.actor_id) + ' · ' + seat.badges.map(badge => badge.label).join('、')
+    const marked = (state.seats || []).flatMap((seat, index) => {
+      const badges = seatBadges(seat)
+      if (!badges.length) return []
+      const player = view.players[index]
+      return [(player?.display_name || '') + ' · ' + badges.join('、')]
     })
     el('conditions').textContent = marked.length ? marked.join('；') : '场上没有状态牌。'
 

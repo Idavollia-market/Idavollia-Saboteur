@@ -1,8 +1,8 @@
 schema_version: "1.2"
 plugin_id: saboteur
 name: "矮人矿坑 1＋2"
-version: "1.0.3"
-engine_api_version: ">=1.0.0,<2.0.0"
+version: "1.1.1"
+engine_api_version: "^2.0"
 author: "AI Tabletop Engine contributors"
 license: "LicenseRef-UNLICENSED"
 description: "从矿井入口铺路到三张暗置终点，修好工具、辨认同伴，在三轮开采中争取最多黄金。含基础版与蓝绿矿队扩展。"
@@ -20,7 +20,7 @@ modes:
 capabilities:
   floor_modes: [sequential]
   channels: [public]
-  guest_install_required: false
+  guest_install_required: true
 permissions: { network_access: false, filesystem_scope: plugin_assets_ro }
 ui:
   sandbox_bundle:

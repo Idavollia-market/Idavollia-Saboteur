@@ -224,51 +224,6 @@ pub(crate) fn name(face: u16) -> &'static str {
     }
 }
 
-pub(crate) fn detail(face: u16) -> String {
-    if (211..=247).contains(&face)
-        || (1908..=1933).contains(&face)
-        || matches!(face, START | GOLD | ROCK_NE | ROCK_NW)
-    {
-        let groups: Vec<String> = passages(face)
-            .into_iter()
-            .filter(|&g| g != 0)
-            .map(|g| {
-                [(N, "上"), (E, "右"), (S, "下"), (W, "左")]
-                    .into_iter()
-                    .filter(|(dir, _)| g & dir != 0)
-                    .map(|(_, s)| s)
-                    .collect::<Vec<_>>()
-                    .join("—")
-            })
-            .collect();
-        let note = if ladder(face) {
-            "；与起点互通，不能紧邻终点"
-        } else if crystal(face) {
-            "；可见水晶 +1"
-        } else if door(face).is_some() {
-            "；结算时仅同色矿队可通过"
-        } else {
-            ""
-        };
-        return format!("正放：{}{note}", groups.join(" / "));
-    }
-    match face {
-        200..=202 => "放到另一席面前，使其无法铺路；同一工具不能重复损坏。",
-        203..=208 => "移除一席面前的一件匹配的损坏工具。",
-        209 | 1900 => "移除一格已有坑道。起点与三个终点受保护。",
-        210 => "私看一张仍暗置的终点牌。",
-        1901 => "困住另一席，使其不能铺路、分金或偷金。",
-        1902 => "移除一席面前的偷窃。",
-        1903 => "移除一席面前的陷阱。",
-        1904 => "放在自己面前，轮末可以偷一块黄金。",
-        1905 => "私看另一席的当前身份。",
-        1906 => "指定一席（可选自己），暗弃身份，换未发的一张。",
-        1907 => "与另一席交换全部余牌，由对方补一张。",
-        _ => name(face),
-    }
-    .into()
-}
-
 /// 按存档牌堆的实物数量展开；相同画面的重复牌在发出时分别编号。
 pub(crate) fn draw_pile(mode: Mode) -> Vec<u16> {
     let mut deck = Vec::with_capacity(118);

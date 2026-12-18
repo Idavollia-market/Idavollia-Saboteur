@@ -37,7 +37,8 @@ fn encode(board: &Board) -> Result<PluginState, AbiError> {
             (
                 p.seat.actor_id.clone(),
                 PlayerIdentity {
-                    role_id: (p.role_face != 0).then(|| cards::name(p.role_face).into()),
+                    // 换帽和换轮只更新权威牌面，私密事件按席位投递。
+                    role_id: None,
                     team_id: None,
                 },
             )
@@ -114,7 +115,7 @@ impl AtpPlugin for Saboteur {
                 Err(e) => ValidationResult::Invalid {
                     code: e.code,
                     message: e.message,
-                    hint: None,
+                    hint: Some("请重新选择本席手牌和与它匹配的选项，铺路须核对坐标、朝向及相邻通道。".into()),
                 },
             },
         )
@@ -145,9 +146,6 @@ impl AtpPlugin for Saboteur {
         input: FallbackActionInput,
     ) -> Result<Option<GameAction>, AbiError> {
         Ok(decode(input.state.data)?.fallback(&input.actor_id))
-    }
-    fn extract_agent_context(&self, input: ExtractAgentContextInput) -> Result<Value, AbiError> {
-        Ok(decode(input.state.data)?.context(&input.viewer))
     }
 }
 export_plugin!(Saboteur);
