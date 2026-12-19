@@ -183,22 +183,24 @@
     return report
   }
 
-  function connect(id, { sync, render, feedback }) {
-    let view, readOnly = true, pending = null, serial = 0
-    const actions = () => !view || readOnly || pending ? [] : view.allowed_actions
+  function connect(id, { sync, render, feedback, selectDraft }) {
+    let view, readOnly = true
+    const draft = window.connectDraft((state, message) => {
+      feedback.textContent = message
+      const action = view.allowed_actions.find(a => a.action_type === state.action_type)
+      const value = action && state.payload?.[field(action)]
+      if (!action) selectDraft()
+      else if (choices(action).some(o => o.const === value)) selectDraft(action.action_type, value)
+      render()
+    })
+    const actions = () => !view || readOnly || draft.busy ? [] : view.allowed_actions
 
     function submit(action, value) {
       if (!actions().includes(action) || !choices(action).some(choice => choice.const === value)) return
       const payload = { [field(action)]: value }
       const card = action.payload_schema.properties.card_id?.enum?.[0]
       if (card) payload.card_id = card
-      pending = id + '-' + (++serial)
-      feedback.textContent = ''
-      parent.postMessage({
-        type: 'action_submit', request_id: pending, action_type: action.action_type,
-        payload, expected_phase_seq: view.phase_seq,
-      }, '*')
-      render()
+      draft.update(action.action_type, payload)
     }
 
     window.addEventListener('message', event => {
@@ -209,21 +211,15 @@
         const changed = !view || view.room_id !== m.view.room_id || view.viewer_id !== m.view.viewer_id
           || view.phase_seq !== m.view.phase_seq || readOnly !== nextReadOnly
         if (changed) {
-          pending = null
           feedback.textContent = ''
         }
         view = m.view
         readOnly = nextReadOnly
         sync(m, changed)
-      } else if (m?.type === 'action_result' && pending && pending === m.request_id && !m.ok) {
-        // 成功时由新投影解锁；迟到的回执不能清除下一回合的点选。
-        pending = null
-        feedback.textContent = String(m.error || '行动未通过，请重新选择。')
-        render()
       }
     })
     parent.postMessage({ type: 'ready' }, '*')
-    return { actions, submit, get waiting() { return pending !== null } }
+    return { actions, submit, get waiting() { return draft.busy } }
   }
 
   window.MinePanel = {

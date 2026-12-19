@@ -1,5 +1,5 @@
 /**
- * 矿坑棋盘。只按当前视角的牌位和动作候选绘图，提交时带回宿主下发的阶段序号。
+ * 矿坑棋盘。只按当前视角的牌位和动作候选绘图，预填时带回宿主下发的阶段序号。
  */
 (() => {
   'use strict'
@@ -123,7 +123,7 @@
       hand.append(b)
     })
   }
-  // 大人数对局的目标列表可以很长，选择一项后仍由原来的确认按钮提交。
+  // 大人数对局的目标列表可以很长，选择一项后由行动浮条确认。
   function choiceMenu(offer, entries) {
     const menu = node('select')
     menu.setAttribute('aria-label', offer.label)
@@ -139,7 +139,7 @@
   }
   function showControls(a) {
     controls.replaceChildren()
-    if (panel.waiting) {controls.append(node('p','等待本次行动结算…','hint')); return}
+    if (panel.waiting) {controls.append(node('p','行动处理中…','hint')); return}
     if (!actions().length) return
     if (view.phase === 'setup') {
       const menu = actions().find(o => o.action_type === 'choose_mode')
@@ -159,7 +159,7 @@
       row.append(node('strong',offer.label))
       const entries = choices(offer)
       if (entries.length > 4) {
-        const confirm = btn('确认选择', () => submit(offer, selectedKey), 'primary')
+        const confirm = btn('预填选择', () => submit(offer, selectedKey), 'primary')
         confirm.disabled = !entries.some(entry => entry.const === selectedKey)
         row.append(choiceMenu(offer, entries), confirm)
       } else {
@@ -187,7 +187,7 @@
       else for (const c of entries) row.append(btn(c.title,()=>{selectedKey=c.const;render()},undefined,selectedKey===c.const))
     }
     const current=choices(a).find(c=>c.const===selectedKey)
-    const send=btn(current?'确认 · '+current.title:'确认行动',()=>submit(a,selectedKey),'primary')
+    const send=btn(current?'预填 · '+current.title:'预填行动',()=>submit(a,selectedKey),'primary')
     send.disabled=!current;row.append(send,btn('重选',()=>{reset();render()}));controls.append(row)
   }
   function mineHeight() {
@@ -259,6 +259,13 @@
   const reportSize = observeSize(el('stage'), mineHeight)
   const panel = connect('mine', {
     render, feedback: el('feedback'),
+    selectDraft(type, value) {
+      reset()
+      if (!type || type === 'discard' || type.startsWith('remove_')) return
+      actionId = type
+      selectedKey = value
+      flipped = location(value)?.turn || 0
+    },
     sync(m, changed) {
       if (view && (view.room_id !== m.view.room_id || view.viewer_id !== m.view.viewer_id
           || (m.read_only && !m.presentation && m.view.phase_seq <= view.phase_seq))) {

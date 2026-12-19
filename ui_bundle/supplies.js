@@ -36,7 +36,7 @@
     hand.replaceChildren()
     el('exchange').hidden = !active && !panel.waiting
     confirm.disabled = true
-    el('selection').textContent = panel.waiting ? '等待结算…' : ''
+    el('selection').textContent = panel.waiting ? '行动处理中…' : ''
     if (active) {
       actionId = active.action_type
       for (const offer of available) {
@@ -70,7 +70,7 @@
       })
       const chosen = entries.find(entry => entry.const === slots.join(','))
       confirm.disabled = !chosen
-      confirm.textContent = active.action_type === 'discard' ? '确认暗弃' : '确认自救'
+      confirm.textContent = active.action_type === 'discard' ? '预填暗弃' : '预填自救'
       el('selection').textContent = chosen?.title || (slots.length ? '已选 ' + slots.length + ' 张，请继续选牌' : '请选择要暗弃的手牌')
     }
     reportSize()
@@ -82,6 +82,15 @@
   })
   const panel = connect('supplies', {
     feedback: el('feedback'), render,
+    selectDraft(type, value) {
+      if (type === 'discard' || type?.startsWith('remove_')) {
+        actionId = type
+        slots = value.split(',').map(Number)
+      } else {
+        actionId = ''
+        slots = []
+      }
+    },
     sync(message, changed) {
       if (changed) { actionId = ''; slots = [] }
       view = message.view

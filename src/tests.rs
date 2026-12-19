@@ -426,7 +426,7 @@ fn named_panels_follow_the_phase_and_keep_actions_scoped_to_the_acting_seat() {
     assert_eq!(acting.ui_directives.len(), 3);
     assert!(acting.ui_directives.iter().all(|ui| !matches!(
         ui,
-        UiDirective::TableScene { .. } | UiDirective::ActionBar | UiDirective::Row { .. }
+        UiDirective::TableScene { .. } | UiDirective::Row { .. }
     )));
     assert!(
         acting
