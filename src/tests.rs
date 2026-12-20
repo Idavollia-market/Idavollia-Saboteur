@@ -32,8 +32,7 @@ fn seats(count: usize) -> Vec<PlayerSeatView> {
         .collect()
 }
 fn board(count: usize, mode: Mode, rng: &mut impl PluginRng) -> Board {
-    let mut b = Board::new("test".into(), seats(count));
-    b.mode = mode;
+    let mut b = Board::new("test".into(), seats(count), mode);
     b.deal(rng, &mut Vec::new());
     b
 }
@@ -147,10 +146,13 @@ fn source_decks_and_seats_match_both_editions() {
     assert_eq!(init_state.identities.len(), 3);
     p[0].seat_no = p[1].seat_no;
     assert!(init(p).is_err());
-    for n in [2, 11, 12] {
-        let setup = Board::new("setup".into(), seats(n));
-        assert_eq!(setup.offers(None)[0].choices.len(), 1);
-        assert_eq!(setup.offers(None)[0].choices[0].key, "expansion");
+    for n in [2, 3, 10, 11, 12] {
+        let roster = seats(n).into_iter().map(|s| RoomPlayer {
+            id: s.actor_id, display_name: s.display_name, seat_no: s.seat_no, player_type: PlayerType::Ai,
+        }).collect();
+        let b = crate::decode(init(roster).unwrap().state.data).unwrap();
+        assert_eq!(b.mode, if (3..=10).contains(&n) { Mode::Base } else { Mode::Expansion });
+        assert_eq!(b.stage, Stage::Dig);
     }
 }
 
@@ -398,18 +400,13 @@ fn private_checks_stay_with_the_inspector_and_hats_invalidate_old_information() 
 
 #[test]
 fn named_panels_follow_the_phase_and_keep_actions_scoped_to_the_acting_seat() {
-    let mut b = Board::new("mine-room".into(), seats(3));
+    let mut b = board(3, Mode::Expansion, &mut Seeded(4));
     let mine = UiDirective::NamedSandboxPanel {
         panel_id: "mine".into(),
     };
     let supplies = UiDirective::NamedSandboxPanel {
         panel_id: "supplies".into(),
     };
-    let setup = seat_view(&b, 0);
-    assert_eq!(setup.ui_directives, vec![mine.clone()]);
-    assert_eq!(setup.allowed_actions[0].action_type, "choose_mode");
-
-    perform(&mut b, "choose_mode", "expansion");
     b.players[0].marks.push(Mark::Theft);
     b.players[0].hand = vec![card("own-map", 210), card("own-tunnel", 220)];
     let acting = seat_view(&b, 0);

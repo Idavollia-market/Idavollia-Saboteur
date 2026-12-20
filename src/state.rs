@@ -42,7 +42,6 @@ impl Player {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) enum Stage {
-    Setup,
     Dig,
     Draft,
     Steal,
@@ -52,7 +51,6 @@ pub(crate) enum Stage {
 impl Stage {
     pub(crate) fn id(self) -> &'static str {
         match self {
-            Self::Setup => "setup",
             Self::Dig => "dig",
             Self::Draft => "draft",
             Self::Steal => "steal",
@@ -61,7 +59,7 @@ impl Stage {
         }
     }
     pub(crate) fn roles_open(self) -> bool {
-        !matches!(self, Self::Setup | Self::Dig)
+        self != Self::Dig
     }
 }
 
@@ -108,7 +106,7 @@ pub(crate) fn private(actor: &str, kind: &str, payload: Value) -> NewEvent {
 }
 
 impl Board {
-    pub(crate) fn new(room: String, seats: Vec<PlayerSeatView>) -> Self {
+    pub(crate) fn new(room: String, seats: Vec<PlayerSeatView>, mode: Mode) -> Self {
         let players = seats
             .into_iter()
             .map(|seat| Player {
@@ -124,12 +122,12 @@ impl Board {
         Self {
             room,
             players,
-            mode: Mode::Base,
-            stage: Stage::Setup,
+            mode,
+            stage: Stage::Dig,
             round: 0,
             turn: 0,
             last_digger: 0,
-            summary: "由首席选择本局规则。每局开采三轮。".into(),
+            summary: String::new(),
             tiles: vec![],
             goals: [HIDDEN; 3],
             deck: vec![],

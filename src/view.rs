@@ -40,7 +40,6 @@ impl Board {
             .collect();
         // 免装房客也从裁剪投影获得中文阶段名。
         let phase_label = match self.stage {
-            Stage::Setup => "选择版本",
             Stage::Dig => "开采矿道",
             Stage::Draft => "挑选金牌",
             Stage::Steal => "轮末偷窃",
@@ -49,7 +48,7 @@ impl Board {
         };
         let mut data = json!({
             "phase_label": phase_label, "summary": self.summary,
-            "mode": (self.stage != Stage::Setup).then(|| self.mode.name()),
+            "mode": self.mode.name(),
             "tiles": self.tiles, "seats": rows, "draw": self.deck.len(), "discard": self.discarded,
         });
         data.as_object_mut().unwrap().retain(|key, value| {
@@ -142,7 +141,7 @@ impl Board {
                 panel_id: "supplies".into(),
             });
         }
-        if self.stage != Stage::Setup && (who.is_some() || privileged) {
+        if who.is_some() || privileged {
             let entries = if let Some(i) = who {
                 self.drawer(i)
             } else {

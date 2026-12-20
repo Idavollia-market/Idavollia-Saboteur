@@ -24,7 +24,6 @@ pub(crate) enum Target {
 }
 #[derive(Clone, Debug)]
 pub(crate) enum Move {
-    Start(Mode),
     Play(usize, Target),
     Trade(Vec<usize>),
     Clear(Vec<usize>, Mark),
@@ -133,18 +132,6 @@ impl Board {
         let want = |id: &str| only.is_none_or(|key| key == id);
         let p = &self.players[self.turn];
         match self.stage {
-            Stage::Setup if want("choose_mode") => {
-                let mut choices = vec![];
-                if (3..=10).contains(&self.players.len()) {
-                    choices.push(Choice::new("base", "基础版", Move::Start(Mode::Base)));
-                }
-                choices.push(Choice::new(
-                    "expansion",
-                    "二代扩展",
-                    Move::Start(Mode::Expansion),
-                ));
-                out.push(Offer::new("choose_mode", "选择版本", choices));
-            }
             Stage::Dig => {
                 let mine = Mine::new(&self.tiles);
                 let mut frontier = None;
@@ -357,10 +344,6 @@ impl Board {
     ) -> Result<Vec<NewEvent>, AbiError> {
         let mut events = Vec::new();
         match op {
-            Move::Start(mode) => {
-                self.mode = mode;
-                self.deal(rng, &mut events);
-            }
             Move::Next => self.deal(rng, &mut events),
             Move::Gold(v) => self.pick_gold(v, &mut events),
             Move::Steal(to) => self.steal(to, &mut events),

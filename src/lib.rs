@@ -55,7 +55,7 @@ impl AtpPlugin for Saboteur {
     fn init_game(
         &self,
         mut input: InitGameInput,
-        _rng: &mut impl PluginRng,
+        rng: &mut impl PluginRng,
     ) -> Result<InitGameOutput, AbiError> {
         input.players.retain(|p| p.player_type != PlayerType::Gm);
         input.players.sort_by_key(|p| p.seat_no);
@@ -78,7 +78,45 @@ impl AtpPlugin for Saboteur {
                 "需要 2 至 12 个不同的真人或 AI 席位，座号、昵称及标识必须有效",
             ));
         }
-        let board = Board::new(
+        let obj = input
+            .config
+            .as_object()
+            .ok_or_else(|| AbiError::new("invalid_config", "房间配置必须为 JSON 对象"))?;
+        if let Some(unknown) = obj.keys().find(|k| k.as_str() != "mode") {
+            return Err(AbiError::new(
+                "invalid_config",
+                alloc::format!("存在未知的房间配置项：{unknown}"),
+            ));
+        }
+        let n = input.players.len();
+        let mode = match obj.get("mode") {
+            None => {
+                if (3..=10).contains(&n) {
+                    cards::Mode::Base
+                } else {
+                    cards::Mode::Expansion
+                }
+            }
+            Some(v) => match v.as_str() {
+                Some("base") => {
+                    if !(3..=10).contains(&n) {
+                        return Err(AbiError::new(
+                            "invalid_config",
+                            "基础版仅支持 3–10 人，当前人数请选用二代扩展",
+                        ));
+                    }
+                    cards::Mode::Base
+                }
+                Some("expansion") => cards::Mode::Expansion,
+                _ => {
+                    return Err(AbiError::new(
+                        "invalid_config",
+                        "游戏版本（mode）无效，仅支持 base 或 expansion",
+                    ));
+                }
+            },
+        };
+        let mut board = Board::new(
             input.room_id,
             input
                 .players
@@ -89,14 +127,20 @@ impl AtpPlugin for Saboteur {
                     display_name: p.display_name,
                 })
                 .collect(),
+            mode,
         );
+        let mut events = vec![state::event(
+            None,
+            "game_created",
+            json!({
+                "mode": mode.name(),
+                "summary": alloc::format!("本局采用{}，每局开采三轮。", mode.name()),
+            }),
+        )];
+        board.deal(rng, &mut events);
         Ok(InitGameOutput {
             state: encode(&board)?,
-            events: vec![state::event(
-                None,
-                "game_created",
-                json!({"summary":board.summary}),
-            )],
+            events,
         })
     }
     fn project_view(&self, input: ProjectViewInput) -> Result<ProjectedView, AbiError> {

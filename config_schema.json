@@ -1,0 +1,57 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mode"
+  ],
+  "properties": {
+    "mode": {
+      "type": "string",
+      "title": "游戏版本",
+      "default": "base",
+      "oneOf": [
+        {
+          "const": "base",
+          "title": "基础版",
+          "description": "适合 3–10 人。分为好矮人与坏矮人阵营，围绕铺设坑道连通金矿与破坏、修理工具展开对抗，挖通后逆座挑选金牌。",
+          "x-image": "f2411"
+        },
+        {
+          "const": "expansion",
+          "title": "二代扩展",
+          "description": "支持 2–12 人。加入蓝绿矿队、工头、奸商、地质学家等特殊身份，以及门、立交桥、梯道、水晶坑道、陷阱、偷窃等新牌与分金规则。",
+          "x-image": "f2624"
+        }
+      ]
+    }
+  },
+  "x-atp": {
+    "mode": {
+      "options": [
+        {
+          "value": "base",
+          "when": {
+            "players": [
+              3,
+              10
+            ]
+          },
+          "reason": "基础版仅支持 3–10 人。"
+        }
+      ],
+      "cases": [
+        {
+          "when": {
+            "not": {
+              "players": [
+                3,
+                10
+              ]
+            }
+          },
+          "default": "expansion"
+        }
+      ]
+    }
+  }
+}

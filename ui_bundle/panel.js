@@ -46,7 +46,7 @@
     view.players.forEach((seat,i) => {
       const state = view.public_state.seats[i]
       const badge = seatBadges(state).join(' · ')
-      const pieces = [seat.seat_no + ' ' + seat.display_name, view.phase === 'setup' ? '' : state.count + ' 张', badge || '']
+      const pieces = [seat.seat_no + ' ' + seat.display_name, state.count + ' 张', badge || '']
       if (state.score !== undefined) pieces.push(state.score + ' 金')
       const n = node('span', pieces.filter(Boolean).join(' · '), 'seat' + (view.active_speaker_id === seat.actor_id ? ' active' : ''))
       n.dataset.anchor = 'seat:' + seat.actor_id; s.append(n)
@@ -141,19 +141,6 @@
     controls.replaceChildren()
     if (panel.waiting) {controls.append(node('p','行动处理中…','hint')); return}
     if (!actions().length) return
-    if (view.phase === 'setup') {
-      const menu = actions().find(o => o.action_type === 'choose_mode')
-      if (!menu) return
-      const modes=node('div',undefined,'modes')
-      for (const choice of choices(menu)) {
-        const base = choice.const === 'base'
-        const b=btn('',()=>submit(menu,choice.const),'mode')
-        const title=node('strong',choice.title)
-        title.append(node('small',base?'3–10 人 · 隐藏身份与分金':'2–12 人 · 蓝绿矿队与水晶'))
-        b.append(art(base?'f2411':'f2624'),title); modes.append(b)
-      }
-      controls.append(modes); return
-    }
     if (view.phase !== 'dig') {
       const offer=actions()[0], row=node('div',undefined,'options')
       row.append(node('strong',offer.label))
@@ -209,7 +196,7 @@
     const a=active(), p=view.public_state
     el('heading').textContent=p.mode ? p.mode+' · 第 '+view.round_num+' 轮' : '矮人矿坑'
     el('summary').textContent=p.summary
-    el('stocks').hidden=view.phase==='setup';el('draw').textContent='牌库 '+p.draw;el('discard').textContent='弃牌 '+p.discard
+    el('stocks').hidden=false;el('draw').textContent='牌库 '+p.draw;el('discard').textContent='弃牌 '+p.discard
     showSeats();showMine(a);showHand(a);showControls(a)
     el('side').hidden = !hand.childElementCount && !controls.childElementCount && !el('feedback').textContent
     reportSize()
