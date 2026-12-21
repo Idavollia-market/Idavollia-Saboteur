@@ -399,32 +399,24 @@ fn private_checks_stay_with_the_inspector_and_hats_invalidate_old_information() 
 }
 
 #[test]
-fn named_panels_follow_the_phase_and_keep_actions_scoped_to_the_acting_seat() {
+fn mine_includes_supplies_and_keeps_actions_scoped_to_the_acting_seat() {
     let mut b = board(3, Mode::Expansion, &mut Seeded(4));
     let mine = UiDirective::NamedSandboxPanel {
         panel_id: "mine".into(),
-    };
-    let supplies = UiDirective::NamedSandboxPanel {
-        panel_id: "supplies".into(),
     };
     b.players[0].marks.push(Mark::Theft);
     b.players[0].hand = vec![card("own-map", 210), card("own-tunnel", 220)];
     let acting = seat_view(&b, 0);
     assert_eq!(acting.ui_directives[0], mine);
-    assert_eq!(acting.ui_directives[1], supplies);
     assert_eq!(
         serde_json::to_value(&mine).unwrap(),
         json!({"component":"sandbox_panel","panel_id":"mine"})
     );
     assert!(matches!(
-        acting.ui_directives[2],
+        acting.ui_directives[1],
         UiDirective::SecretDrawer { .. }
     ));
-    assert_eq!(acting.ui_directives.len(), 3);
-    assert!(acting.ui_directives.iter().all(|ui| !matches!(
-        ui,
-        UiDirective::TableScene { .. } | UiDirective::Row { .. }
-    )));
+    assert_eq!(acting.ui_directives.len(), 2);
     assert!(
         acting
             .allowed_actions
@@ -440,9 +432,14 @@ fn named_panels_follow_the_phase_and_keep_actions_scoped_to_the_acting_seat() {
     assert_eq!(option, "1,2");
     let projected = b.project(viewer("p1", ViewerAccess::Spectator));
     assert_eq!(projected.private_state, json!({}));
+    assert_eq!(projected.ui_directives.len(), 1);
     for other in [seat_view(&b, 1), projected] {
         assert_eq!(other.ui_directives[0], mine);
-        assert_eq!(other.ui_directives[1], supplies);
+        assert!(
+            other.ui_directives[1..]
+                .iter()
+                .all(|ui| matches!(ui, UiDirective::SecretDrawer { .. }))
+        );
         assert!(other.allowed_actions.is_empty());
         assert!(!serde_json::to_string(&other).unwrap().contains("own-map"));
     }

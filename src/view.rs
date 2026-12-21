@@ -132,15 +132,10 @@ impl Board {
         } else {
             vec![]
         };
+        // 矿井补给在矿图内部按需打开，和矿图共用同一份行动草稿。
         let mut ui = vec![UiDirective::NamedSandboxPanel {
             panel_id: "mine".into(),
         }];
-        // 矿图与矿井补给已完整承载全部操作，不再下发标准椭圆牌桌或底部可用行动表单。
-        if self.stage == Stage::Dig {
-            ui.push(UiDirective::NamedSandboxPanel {
-                panel_id: "supplies".into(),
-            });
-        }
         if who.is_some() || privileged {
             let entries = if let Some(i) = who {
                 self.drawer(i)

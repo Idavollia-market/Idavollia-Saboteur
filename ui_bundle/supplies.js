@@ -1,16 +1,31 @@
-/**
- * 矿井补给。展示公开的牌堆与状态牌，只有行动席可以用本人手牌暗弃换牌或解除状态。
- */
-(() => {
+/** 矿图内的补给浮层。公开牌堆和状态，选牌范围与草稿由矿图的宿主连接提供。 */
+window.createSupplies = function (panel, preempt) {
   'use strict'
-  const { art, node, seatBadges, choices, handCards, observeSize, connect } = window.MinePanel
+  const { art, node, seatBadges, choices, handCards } = window.MinePanel
   const el = id => document.getElementById(id)
-  const confirm = el('confirm'), hand = el('hand'), operations = el('operations')
-  const reportSize = observeSize(el('supplies'))
+  const dialog = el('supplies'), open = el('open-supplies')
+  const confirm = el('confirm'), hand = el('supply-hand'), operations = el('operations')
+  const isSupply = type => type === 'discard' || type?.startsWith('remove_')
+  const offers = () => panel.actions().filter(a => isSupply(a.action_type))
   let view, actionId = '', slots = []
 
-  function offers() {
-    return panel.actions().filter(a => a.action_type === 'discard' || a.action_type.startsWith('remove_'))
+  function showStatus() {
+    const state = view.public_state
+    el('supply-draw').textContent = state.draw
+    el('supply-discard').textContent = state.discard
+    const conditions = el('conditions')
+    conditions.replaceChildren()
+    state.seats.forEach((seat, index) => {
+      const badges = seatBadges(seat)
+      if (!badges.length) return
+      const row = node('div', undefined, 'condition')
+      row.append(node('strong', view.players[index].display_name))
+      for (const badge of badges) row.append(node('span', badge))
+      conditions.append(row)
+    })
+    if (!conditions.childElementCount) {
+      conditions.append(node('span', '场上暂无状态牌', 'clear-status'))
+    }
   }
 
   function nextSelection(slot) {
@@ -18,83 +33,106 @@
     return [...slots, slot].sort((a, b) => a - b)
   }
 
-  function render() {
-    if (!view) return
-    const state = view.public_state
-    el('stock-counts').textContent = '牌库 ' + state.draw + ' · 弃牌 ' + state.discard
-    const marked = (state.seats || []).flatMap((seat, index) => {
-      const badges = seatBadges(seat)
-      if (!badges.length) return []
-      const player = view.players[index]
-      return [(player?.display_name || '') + ' · ' + badges.join('、')]
+  // 只允许逐步选出宿主列出的组合。原位更新手牌，保留焦点和窄屏滚动位置。
+  function updateSelection(active) {
+    const entries = choices(active)
+    const combinations = entries.map(entry => entry.const.split(',').map(Number))
+    Array.from(hand.children).forEach((button, index) => {
+      const slot = index + 1
+      const selected = slots.includes(slot)
+      const next = nextSelection(slot)
+      button.setAttribute('aria-pressed', String(selected))
+      button.disabled = !selected && !combinations.some(set => next.every(value => set.includes(value)))
     })
-    el('conditions').textContent = marked.length ? marked.join('；') : '场上没有状态牌。'
+    const sizes = combinations.map(set => set.length)
+    const min = Math.min(...sizes), max = Math.max(...sizes)
+    const range = min === max ? min : min + '–' + max
+    el('selection').textContent = slots.length
+      ? '已选 ' + slots.length + ' 张' + (slots.length < min ? '，还需 ' + (min - slots.length) + ' 张' : '')
+      : '请选择 ' + range + ' 张手牌'
+    confirm.disabled = !entries.some(entry => entry.const === slots.join(','))
+    confirm.textContent = active.action_type === 'discard' ? '预填暗弃' : '预填自救'
+  }
 
+  function render() {
+    showStatus()
     const available = offers()
     const active = available.find(a => a.action_type === actionId) || available[0]
     operations.replaceChildren()
     hand.replaceChildren()
-    el('exchange').hidden = !active && !panel.waiting
-    confirm.disabled = true
-    el('selection').textContent = panel.waiting ? '行动处理中…' : ''
-    if (active) {
+    el('exchange').hidden = !active
+    if (!active) return
+    if (actionId !== active.action_type) {
       actionId = active.action_type
-      for (const offer of available) {
-        const button = node('button', offer.label)
-        button.type = 'button'
-        button.setAttribute('aria-pressed', String(offer === active))
-        button.addEventListener('click', () => {
-          if (actionId === offer.action_type) return
-          actionId = offer.action_type
-          slots = []
-          el('feedback').textContent = ''
-          render()
-        })
-        operations.append(button)
-      }
-      // 候选组合来自本席的动作枚举。自救时可以先选一张牌，凑齐合法组合才能确认。
-      const entries = choices(active)
-      const combinations = entries.map(entry => entry.const.split(',').map(Number))
-      handCards(view).forEach((card, index) => {
-        const slot = index + 1
-        const selected = slots.includes(slot)
-        const next = nextSelection(slot)
-        const button = node('button', undefined, 'hand-card')
-        button.type = 'button'
-        button.title = card.detail || card.alt
-        button.setAttribute('aria-pressed', String(selected))
-        button.disabled = !selected && !combinations.some(set => next.every(value => set.includes(value)))
-        button.append(art(card.asset_id), node('span', card.alt))
-        button.addEventListener('click', () => { slots = next; render() })
-        hand.append(button)
-      })
-      const chosen = entries.find(entry => entry.const === slots.join(','))
-      confirm.disabled = !chosen
-      confirm.textContent = active.action_type === 'discard' ? '预填暗弃' : '预填自救'
-      el('selection').textContent = chosen?.title || (slots.length ? '已选 ' + slots.length + ' 张，请继续选牌' : '请选择要暗弃的手牌')
+      slots = []
     }
-    reportSize()
+    if (available.length === 1) operations.append(node('strong', active.label))
+    else for (const offer of available) {
+      const button = node('button', offer.label)
+      button.type = 'button'
+      button.setAttribute('aria-pressed', String(offer === active))
+      button.addEventListener('click', () => {
+        if (actionId === offer.action_type) return
+        actionId = offer.action_type
+        slots = []
+        render()
+        operations.querySelector('[aria-pressed="true"]').focus()
+      })
+      operations.append(button)
+    }
+    handCards(view).forEach((card, index) => {
+      const button = node('button', undefined, 'supply-card')
+      button.type = 'button'
+      button.title = card.detail || card.alt
+      button.append(art(card.asset_id), node('span', card.alt))
+      button.addEventListener('click', () => {
+        slots = nextSelection(index + 1)
+        updateSelection(active)
+      })
+      hand.append(button)
+    })
+    updateSelection(active)
   }
 
+  open.addEventListener('click', () => {
+    preempt()
+    render()
+    dialog.showModal()
+    dialog.scrollTop = 0
+  })
+  el('close-supplies').addEventListener('click', () => dialog.close())
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return
+    const box = dialog.getBoundingClientRect()
+    if (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) dialog.close()
+  })
   confirm.addEventListener('click', () => {
     const action = offers().find(a => a.action_type === actionId)
-    if (action) panel.submit(action, slots.join(','))
+    if (!action) return
+    panel.submit(action, slots.join(','))
+    dialog.close()
   })
-  const panel = connect('supplies', {
-    feedback: el('feedback'), render,
+
+  return {
+    reset() {
+      dialog.close()
+      hand.replaceChildren()
+      operations.replaceChildren()
+      actionId = ''
+      slots = []
+    },
     selectDraft(type, value) {
-      if (type === 'discard' || type?.startsWith('remove_')) {
-        actionId = type
-        slots = value.split(',').map(Number)
-      } else {
-        actionId = ''
-        slots = []
-      }
+      const supply = isSupply(type)
+      actionId = supply ? type : ''
+      slots = supply ? value.split(',').map(Number) : []
+      return supply
     },
-    sync(message, changed) {
-      if (changed) { actionId = ''; slots = [] }
-      view = message.view
-      render()
+    sync(next) {
+      view = next
+      open.hidden = view.phase !== 'dig'
+      if (open.hidden || panel.waiting) dialog.close()
+      if (dialog.open) render()
     },
-  })
-})()
+  }
+}

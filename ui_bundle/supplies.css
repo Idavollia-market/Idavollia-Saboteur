@@ -1,0 +1,91 @@
+/* 补给入口沿用矿图的黄铜配色。浮层独立滚动，不参与矿图高度和飞牌锚点计算。 */
+#stocks {flex:none}
+#open-supplies {
+  display:inline-flex;align-items:center;gap:6px;margin-left:4px;padding:4px 12px 4px 8px;
+  color:#ffe3a8;font-weight:700;letter-spacing:.04em;
+  background:linear-gradient(#58452c,#362d22);border:1px solid #b99052;border-radius:9px;
+  box-shadow:inset 0 1px #ffdf9233,0 2px 5px #0003;
+}
+#open-supplies:hover {background:linear-gradient(#705333,#483622);border-color:#f0c579}
+#open-supplies:active {transform:translateY(1px)}
+#supplies {
+  --pad:clamp(14px,3vw,24px);
+  width:660px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);
+  padding:0;color:inherit;border:1px solid #af905a;border-radius:17px;
+  background:linear-gradient(145deg,#273b34,#18241f 80%);
+  box-shadow:inset 0 0 0 4px #18211f55,0 18px 60px #0009;
+  overscroll-behavior:contain;scroll-padding-top:80px;
+}
+#supplies:has(#exchange[hidden]) {width:400px}
+#supplies::backdrop {background:#060e0bc2;backdrop-filter:blur(3px)}
+#supplies header {
+  position:sticky;top:0;z-index:1;
+  display:flex;align-items:center;flex-wrap:nowrap;gap:10px;padding:12px var(--pad);
+  background:linear-gradient(110deg,#403f34,#22332c 72%);border-bottom:1px solid #dbb77640;
+}
+#supply-title {margin:0;font:700 22px/1.3 "Noto Serif SC",SimSun,serif;letter-spacing:.08em;color:#ffe0a3}
+#close-supplies {
+  display:grid;place-items:center;margin-left:auto;width:34px;height:34px;padding:0;
+  border-radius:50%;color:#dfd8c4;background:#111d184d;border-color:#d2c79844;
+}
+#close-supplies:hover {background:#ffffff14;color:white}
+.supply-body {padding:18px var(--pad)}
+.piles {
+  display:grid;grid-template-columns:1fr 1fr;padding:10px 0;
+  background:#101c18a6;border:1px solid #b0bb982b;border-radius:10px;
+}
+.piles div {display:flex;align-items:center;justify-content:center;gap:8px;color:#d4dbcc}
+.piles div + div {border-left:1px solid #acc4ad40}
+.piles svg {width:22px;fill:none;stroke:#a4c8b9;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.piles strong {color:#ffdb94;font-size:21px;font-variant-numeric:tabular-nums}
+#conditions {display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:13px;overflow-wrap:anywhere}
+.clear-status {display:flex;align-items:center;gap:7px;color:#b9ccbf}
+.clear-status::before {
+  content:"";width:9px;height:5px;transform:translateY(-2px) rotate(-45deg);
+  border:solid #8dd9b1;border-width:0 0 2px 2px;margin:0 3px;
+}
+.condition {display:flex;gap:5px;flex-wrap:wrap;align-items:center;max-width:100%}
+.condition strong {margin-right:4px}
+.condition span {background:#553b2b;color:#ffd4a0;border:1px solid #98644090;border-radius:5px;padding:2px 7px}
+#exchange {margin-top:16px;padding-top:16px;border-top:1px solid #c6be9133}
+#operations strong {font-size:16px;color:#f1dfb9}
+#operations button {font-size:13px;border-radius:7px}
+#operations [aria-pressed="true"] {color:#ffdf98;background:#54482e}
+#supply-hand {display:flex;justify-content:center;gap:8px;margin:18px 0}
+.supply-card {
+  position:relative;flex:0 1 96px;min-width:0;padding:4px 4px 7px;
+  background:#14201b;border-radius:8px;color:#e0e5d8;font-size:12px;overflow-wrap:anywhere;
+}
+.supply-card .art {width:100%;border-radius:5px;margin:0 auto 7px}
+.supply-card[aria-pressed="true"] {
+  border-color:#ffd27c;box-shadow:0 0 0 1px #ffd27c;transform:translateY(-4px);color:#ffe0a7;
+}
+.supply-card[aria-pressed="true"]::after {
+  content:"✓";position:absolute;top:-6px;right:-4px;
+  background:#ffd27c;color:#203028;box-shadow:0 2px 6px #0006;
+  font:bold 15px/22px system-ui;width:22px;border-radius:50%;
+}
+#exchange footer {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#selection {font-size:13px;color:#cad7cc}
+#confirm {border-radius:8px;padding:9px 22px}
+#confirm:enabled {background:linear-gradient(#ffdc91,#dfa956);border-color:#ffdf99}
+#confirm:hover:enabled {filter:brightness(1.08)}
+@media (max-width:610px) {
+  #stocks {width:100%;font-size:13px}
+  #open-supplies {margin-left:auto}
+  #supply-hand {flex-wrap:wrap;gap:10px;margin:16px 0 14px}
+  .supply-card {flex-basis:calc((100% - 20px) / 3);max-width:110px}
+  .supply-card .art {width:min(100%,16vh,76px)}
+  #supplies header {padding-block:8px}
+  #supplies header img {width:36px;height:36px}
+  #supply-title {font-size:19px}
+  .supply-body {padding-block:12px}
+  #confirm {padding:8px 12px}
+  .piles {padding:6px 0}
+  .piles div {gap:5px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #supplies[open] {animation:supply-in .16s ease-out}
+  @keyframes supply-in {from {opacity:0;transform:translateY(6px)}}
+  .supply-card {transition:transform .14s ease-out}
+}

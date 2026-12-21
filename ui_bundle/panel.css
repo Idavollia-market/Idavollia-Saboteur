@@ -61,11 +61,6 @@ button:disabled {opacity:.58;cursor:default}
 #controls {display:grid;gap:8px;margin-top:8px}
 .options {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .options select {min-width:0;max-width:100%;padding:5px;color:inherit;background:#27352e;border:1px solid var(--edge);border-radius:4px;font:inherit}
-#supplies header {align-items:baseline;flex-wrap:wrap}
-#supplies #stock-counts {color:#f3dba4;font-variant-numeric:tabular-nums}
-#supplies #conditions {margin:6px 0 10px;overflow-wrap:anywhere}
-#exchange {display:grid;gap:8px}
-#selection {color:var(--muted);font-size:12px}
 .hint {color:#d8d5c2;margin:0;font-size:13px}
 .primary {color:#202619;background:var(--brass);border-color:#f1cf8b;font-weight:bold}
 .primary:hover:enabled {background:#ffdc96}

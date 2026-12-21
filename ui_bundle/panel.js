@@ -154,7 +154,7 @@
       }
       controls.append(row); return
     }
-    if (!a) {controls.append(node('p','点选手牌出牌，或在「矿井补给」暗弃换牌。','hint'));return}
+    if (!a) {controls.append(node('p','点手牌出牌，点「矿井补给」换牌。','hint'));return}
     const geo=coordinateOptions(a), row=node('div',undefined,'options')
     if (geo.length) {
       if (geo[0].loc.turn !== null) {
@@ -197,6 +197,7 @@
     el('heading').textContent=p.mode ? p.mode+' · 第 '+view.round_num+' 轮' : '矮人矿坑'
     el('summary').textContent=p.summary
     el('stocks').hidden=false;el('draw').textContent='牌库 '+p.draw;el('discard').textContent='弃牌 '+p.discard
+    supplies.sync(view)
     showSeats();showMine(a);showHand(a);showControls(a)
     el('side').hidden = !hand.childElementCount && !controls.childElementCount && !el('feedback').textContent
     reportSize()
@@ -248,7 +249,7 @@
     render, feedback: el('feedback'),
     selectDraft(type, value) {
       reset()
-      if (!type || type === 'discard' || type.startsWith('remove_')) return
+      if (supplies.selectDraft(type, value) || !type) return
       actionId = type
       selectedKey = value
       flipped = location(value)?.turn || 0
@@ -260,6 +261,7 @@
       }
       if (changed) {
         if (el('tile-detail').open) el('tile-detail').close()
+        supplies.reset()
         previousAnchors=anchors();scheduler.preempt();reset()
       }
       view=m.view
@@ -270,4 +272,5 @@
     },
   })
   const { actions, submit } = panel
+  const supplies = window.createSupplies(panel, () => scheduler.preempt())
 })()
