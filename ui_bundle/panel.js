@@ -177,19 +177,23 @@
     const send=btn(current?'预填 · '+current.title:'预填行动',()=>submit(a,selectedKey),'primary')
     send.disabled=!current;row.append(send,btn('重选',()=>{reset();render()}));controls.append(row)
   }
-  function mineHeight() {
+  function mineHeight(autoHeight) {
     const stage = el('stage'), play = el('play'), board = el('viewport'), side = el('side')
     if (board.hidden) return Math.ceil(stage.getBoundingClientRect().height) + 1
-    // 宿主可限制面板高度。先上报理想尺寸，再按获配高度缩放矿图。
+    if (autoHeight) {
+      if (board.style.height) board.style.height = ''
+      return Math.ceil(stage.getBoundingClientRect().height) + 1
+    }
+    // 宿主分配高度时按获配视口缩放矿图，停止主动上报 resize。
     const preferred = parseFloat(getComputedStyle(board).getPropertyValue('--preferred-map-height'))
     const surround = stage.offsetHeight - play.offsetHeight
     const stacked = !side.hidden && side.offsetTop > board.offsetTop
     const sideHeight = side.hidden ? 0 : side.offsetHeight
     const below = stacked ? sideHeight + parseFloat(getComputedStyle(play).rowGap) : 0
-    const available = Math.max(80, window.innerHeight - surround - below - 1)
+    const available = Math.max(180, window.innerHeight - surround - below - 1)
     const fitted = Math.min(preferred, available) + 'px'
     if (board.style.height !== fitted) board.style.height = fitted
-    return surround + (stacked ? preferred + below : Math.max(preferred, sideHeight)) + 1
+    return 0
   }
   function render() {
     if (!view) return

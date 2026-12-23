@@ -401,16 +401,22 @@ fn private_checks_stay_with_the_inspector_and_hats_invalidate_old_information() 
 #[test]
 fn mine_includes_supplies_and_keeps_actions_scoped_to_the_acting_seat() {
     let mut b = board(3, Mode::Expansion, &mut Seeded(4));
-    let mine = UiDirective::NamedSandboxPanel {
+    let mine = layout(item(StageComponent::NamedSandboxPanel {
         panel_id: "mine".into(),
-    };
+    }));
     b.players[0].marks.push(Mark::Theft);
     b.players[0].hand = vec![card("own-map", 210), card("own-tunnel", 220)];
     let acting = seat_view(&b, 0);
     assert_eq!(acting.ui_directives[0], mine);
     assert_eq!(
         serde_json::to_value(&mine).unwrap(),
-        json!({"component":"sandbox_panel","panel_id":"mine"})
+        json!({
+            "component": "layout",
+            "root": {
+                "kind": "item",
+                "content": {"component": "sandbox_panel", "panel_id": "mine"}
+            }
+        })
     );
     assert!(matches!(
         acting.ui_directives[1],
@@ -446,14 +452,18 @@ fn mine_includes_supplies_and_keeps_actions_scoped_to_the_acting_seat() {
 
     perform(&mut b, &clear.action_type, option.as_str().unwrap());
     assert!(!b.players[0].marks.contains(&Mark::Theft));
-    b.stage = Stage::Over;
-    let end = seat_view(&b, 0);
-    assert_eq!(end.ui_directives[0], mine);
-    assert!(matches!(
-        end.ui_directives[1],
-        UiDirective::SecretDrawer { .. }
-    ));
-    assert_eq!(end.ui_directives.len(), 2);
+    for stage in [Stage::Draft, Stage::Steal, Stage::Rest, Stage::Over] {
+        b.stage = stage;
+        let end = seat_view(&b, 0);
+        assert_eq!(end.ui_directives[0], mine);
+        assert!(matches!(
+            end.ui_directives[1],
+            UiDirective::SecretDrawer { .. }
+        ));
+        assert_eq!(end.ui_directives.len(), 2);
+        let spec = b.project(viewer("public", ViewerAccess::Spectator));
+        assert_eq!(spec.ui_directives, vec![mine.clone()]);
+    }
 }
 
 #[test]
@@ -461,10 +471,15 @@ fn mine_projection_lists_every_tile_and_each_private_hand_card_once() {
     let mut b = board(3, Mode::Base, &mut Seeded(5));
     b.tiles.extend((1..=6).map(|x| Tile::new(Pos(x, 0), 220)));
     let view = seat_view(&b, 0);
-    assert!(view.ui_directives.iter().all(|ui| !matches!(
-        ui,
-        UiDirective::TableScene { .. }
-    )));
+    assert!(matches!(
+        view.ui_directives.first(),
+        Some(UiDirective::Layout {
+            root: LayoutNode::Item {
+                content: StageComponent::NamedSandboxPanel { panel_id },
+                ..
+            }
+        }) if panel_id == "mine"
+    ));
     let tiles = view.public_state["tiles"].as_array().unwrap();
     assert_eq!(tiles.len(), b.tiles.len());
     for t in &b.tiles {

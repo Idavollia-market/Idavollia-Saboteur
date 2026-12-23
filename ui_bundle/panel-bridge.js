@@ -166,18 +166,26 @@
   }
 
   function observeSize(stage, measure = () => Math.ceil(stage.getBoundingClientRect().height) + 1) {
-    let frame = 0, lastHeight = 0
+    let frame = 0, lastHeight = 0, autoHeight = false
     function report() {
       if (frame) return
       frame = requestAnimationFrame(() => {
         frame = 0
-        const height = measure()
-        if (height !== lastHeight) {
+        const height = measure(autoHeight)
+        if (!autoHeight) return
+        if (Number.isFinite(height) && height > 0 && height !== lastHeight) {
           lastHeight = height
           parent.postMessage({ type: 'resize', height }, '*')
         }
       })
     }
+    window.addEventListener('message', event => {
+      if (event.source !== parent || event.data?.type !== 'layout_mode') return
+      autoHeight = event.data.height === 'auto'
+      document.documentElement?.classList?.toggle('layout-allocated', !autoHeight)
+      if (autoHeight) lastHeight = 0
+      report()
+    })
     new ResizeObserver(report).observe(stage)
     window.addEventListener('resize', report)
     return report
