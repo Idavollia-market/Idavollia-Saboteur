@@ -133,9 +133,12 @@ impl Board {
             vec![]
         };
         // 矿井补给在矿图内部按需打开，和矿图共用同一份行动草稿。
-        let mut ui = vec![layout(item(StageComponent::NamedSandboxPanel {
-            panel_id: "mine".into(),
-        }))];
+        let mut ui = vec![layout(
+            item(StageComponent::NamedSandboxPanel {
+                panel_id: "mine".into(),
+            })
+            .height(auto()),
+        )];
         if who.is_some() || privileged {
             let entries = if let Some(i) = who {
                 self.drawer(i)

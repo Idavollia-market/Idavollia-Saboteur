@@ -401,9 +401,12 @@ fn private_checks_stay_with_the_inspector_and_hats_invalidate_old_information() 
 #[test]
 fn mine_includes_supplies_and_keeps_actions_scoped_to_the_acting_seat() {
     let mut b = board(3, Mode::Expansion, &mut Seeded(4));
-    let mine = layout(item(StageComponent::NamedSandboxPanel {
-        panel_id: "mine".into(),
-    }));
+    let mine = layout(
+        item(StageComponent::NamedSandboxPanel {
+            panel_id: "mine".into(),
+        })
+        .height(auto()),
+    );
     b.players[0].marks.push(Mark::Theft);
     b.players[0].hand = vec![card("own-map", 210), card("own-tunnel", 220)];
     let acting = seat_view(&b, 0);
@@ -414,6 +417,7 @@ fn mine_includes_supplies_and_keeps_actions_scoped_to_the_acting_seat() {
             "component": "layout",
             "root": {
                 "kind": "item",
+                "height": "auto",
                 "content": {"component": "sandbox_panel", "panel_id": "mine"}
             }
         })
