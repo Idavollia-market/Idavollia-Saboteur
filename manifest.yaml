@@ -1,7 +1,7 @@
-schema_version: "1.2"
+schema_version: "1.3"
 plugin_id: saboteur
 name: "矮人矿坑 1＋2"
-version: "1.1.5"
+version: "1.1.8"
 engine_api_version: "^2.0"
 author: "AI Tabletop Engine contributors"
 license: "LicenseRef-UNLICENSED"
@@ -25,5 +25,6 @@ permissions: { network_access: false, filesystem_scope: plugin_assets_ro }
 ui:
   sandbox_bundle:
     panels:
+      identity: { entry: ui_bundle/identity.html }
       mine: { entry: ui_bundle/index.html }
 integrity: { content_sha256: null }

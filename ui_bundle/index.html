@@ -18,12 +18,12 @@
         </button>
       </div>
     </header>
-    <section id="seats" aria-label="矿工席位"></section>
+    <div id="results" aria-label="本轮结算"></div>
     <div id="play">
       <section id="viewport" aria-label="矿道图"><div id="mine"></div></section>
       <div id="side">
         <div id="hand" data-anchor="zone:hand" aria-label="你的手牌"></div>
-        <section id="controls" aria-label="行动"></section>
+        <section id="controls" aria-label="行动" aria-live="polite"></section>
         <p id="feedback" role="status"></p>
       </div>
     </div>
@@ -53,7 +53,7 @@
         <div id="supply-hand" role="group" aria-label="选择要暗弃的手牌"></div>
         <footer>
           <span id="selection" aria-live="polite"></span>
-          <button type="button" id="confirm" class="primary" disabled>预填暗弃</button>
+          <button type="button" id="confirm" class="primary" disabled>选好了</button>
         </footer>
       </section>
     </div>

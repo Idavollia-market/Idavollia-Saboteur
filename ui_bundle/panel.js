@@ -6,7 +6,7 @@
   const el = id => document.getElementById(id)
   const mine = el('mine'), hand = el('hand'), controls = el('controls')
   const motion = window.AtpSandboxMotion
-  const { art, node, faceName, faceAsset, tileDetail, seatBadges, choices, handCards, observeSize, connect } = window.MinePanel
+  const { art, node, faceName, faceAsset, tileDetail, choices, handCards, observeSize, connect } = window.MinePanel
   let view
   let actionId = '', selectedKey = '', flipped = 0
   let previousAnchors = new Map()
@@ -25,32 +25,30 @@
     return cell && { x:Number(cell[1]), y:Number(cell[2]), turn:null }
   }
   function reset() { actionId = ''; selectedKey = ''; flipped = 0 }
+  function clearSelection() {
+    panel.cancel()
+    supplies.selectDraft()
+    el('feedback').textContent = ''
+    reset()
+    render()
+  }
   function select(a) {
     if (!a) return
+    if (a.action_type === actionId) return clearSelection()
+    const entries = choices(a)
+    const loc = location(entries[0]?.const)
+    // 唯一非地图目标可直接复核。即使只剩一个落点，也等玩家点中它。
+    if (!loc && entries.length === 1) return prepare(a, entries[0].const)
+    panel.cancel()
+    supplies.selectDraft()
     reset(); actionId = a.action_type
-    const first = choices(a)[0]
-    if (actionId.startsWith('play_') && first) {
-      const loc = location(first.const)
-      if (loc?.turn !== null && loc?.turn !== undefined) flipped = loc.turn
-      else if (choices(a).length === 1) selectedKey = first.const
-    }
+    flipped = loc?.turn || 0
     el('feedback').textContent = ''
     render()
   }
   function coordinateOptions(a) {
     if (!a || !a.action_type.startsWith('play_')) return []
     return choices(a).map(o => ({ ...o, loc:location(o.const) })).filter(o => o.loc)
-  }
-  function showSeats() {
-    const s = el('seats'); s.replaceChildren()
-    view.players.forEach((seat,i) => {
-      const state = view.public_state.seats[i]
-      const badge = seatBadges(state).join(' · ')
-      const pieces = [seat.seat_no + ' ' + seat.display_name, state.count + ' 张', badge || '']
-      if (state.score !== undefined) pieces.push(state.score + ' 金')
-      const n = node('span', pieces.filter(Boolean).join(' · '), 'seat' + (view.active_speaker_id === seat.actor_id ? ' active' : ''))
-      n.dataset.anchor = 'seat:' + seat.actor_id; s.append(n)
-    })
   }
   function inspectTile(tile) {
     const label = '(' + tile.pos[0] + ',' + tile.pos[1] + ') ' + faceName(tile.face)
@@ -65,7 +63,7 @@
     mine.replaceChildren()
     if (!tiles.length) return
     const selectedCard = handCards(view).find(c => c.instance_id === a?.payload_schema.properties.card_id?.enum?.[0])
-    const options = coordinateOptions(a)
+    const options = panel.external ? [] : coordinateOptions(a)
     const placed = new Map(tiles.map(t => [t.pos.join(','), t]))
     const targets = new Map()
     const xs = tiles.map(t => t.pos[0]), ys = tiles.map(t => t.pos[1])
@@ -94,7 +92,7 @@
       const [x, y] = tile ? tile.pos : [option.loc.x, option.loc.y]
       const selected = !!option && selectedKey === option.const
       const cell = option
-        ? btn('', () => { selectedKey = option.const; render() }, 'cell legal', selected)
+        ? btn('', () => prepare(a, option.const), 'cell legal', selected)
         : btn('', () => inspectTile(tile), 'cell')
       cell.classList.toggle('selected', selected)
       if (tile) {
@@ -113,12 +111,19 @@
       place(cell, x - minX + 2, y - minY + 2)
     }
   }
+  function portLabel([mask, code]) {
+    const ports = ['北','东','南','西'].filter((_, i) => mask & (1 << i)).join('、')
+    return ['接口 ' + ports, ports + ' · 接口冲突', '梯子须邻接矿道且远离终点', ports + ' · 未连通起点'][code]
+  }
   function showHand(a) {
     hand.replaceChildren()
     handCards(view).forEach((c,i) => {
       const own = actions().find(o => o.action_type === 'play_'+(i+1))
       const b = btn('',() => select(own),'hand-card',!!own && own === a)
-      b.disabled = !own
+      const info = view.private_state.hand[i]
+      const reason = info.blocked ? '工具损坏或受困，请先解除限制' : info.directions?.map(portLabel).join(' ／ ')
+      b.disabled = panel.external || (!own && !reason)
+      if (!own && reason) b.addEventListener('click', () => { el('feedback').textContent = reason })
       b.append(art(c.asset_id),node('span',c.alt)); b.title=c.detail || c.alt; b.dataset.instanceId=c.instance_id
       hand.append(b)
     })
@@ -127,13 +132,14 @@
   function choiceMenu(offer, entries) {
     const menu = node('select')
     menu.setAttribute('aria-label', offer.label)
-    menu.add(new Option('请选择', ''))
+    const placeholder = new Option('请选择', '')
+    placeholder.disabled = true
+    menu.add(placeholder)
     for (const entry of entries) menu.add(new Option(entry.title, entry.const))
     menu.value = selectedKey
     menu.addEventListener('change', () => {
       scheduler.preempt()
-      selectedKey = menu.value
-      render()
+      prepare(offer, menu.value)
     })
     return menu
   }
@@ -141,20 +147,18 @@
     controls.replaceChildren()
     if (panel.waiting) {controls.append(node('p','行动处理中…','hint')); return}
     if (!actions().length) return
-    if (view.phase !== 'dig') {
-      const offer=actions()[0], row=node('div',undefined,'options')
-      row.append(node('strong',offer.label))
-      const entries = choices(offer)
-      if (entries.length > 4) {
-        const confirm = btn('预填选择', () => submit(offer, selectedKey), 'primary')
-        confirm.disabled = !entries.some(entry => entry.const === selectedKey)
-        row.append(choiceMenu(offer, entries), confirm)
-      } else {
-        for (const c of entries) row.append(btn(c.title,()=>submit(offer,c.const)))
-      }
-      controls.append(row); return
+    if (panel.external) {
+      controls.append(node('p','请在底部完成或取消当前操作。','hint'))
+      return
     }
-    if (!a) {controls.append(node('p','点手牌出牌，点「矿井补给」换牌。','hint'));return}
+    if (view.phase !== 'dig') a = actions()[0]
+    if (!a) {controls.append(node('p','选手牌出牌，或点「矿井补给」换牌。','hint'));return}
+    const entries = choices(a)
+    const current = entries.find(c => c.const === selectedKey)
+    const title = node('div', undefined, 'action-title')
+    title.append(node('strong', a.label))
+    if (actionId) title.append(btn('取消', clearSelection))
+    controls.append(title)
     const geo=coordinateOptions(a), row=node('div',undefined,'options')
     if (geo.length) {
       if (geo[0].loc.turn !== null) {
@@ -162,20 +166,33 @@
           const b=btn(side?'倒放 180°':'正放',()=>{
             const previous = location(selectedKey)
             const rotated = previous && geo.find(o => o.loc.turn === side && o.loc.x === previous.x && o.loc.y === previous.y)
-            flipped=side;selectedKey=rotated?.const || '';render()
+            if (flipped === side) return
+            if (rotated) return prepare(a, rotated.const)
+            panel.cancel()
+            flipped=side;selectedKey='';render()
           },undefined,flipped===side)
           b.disabled=!geo.some(o=>o.loc.turn===side);row.append(b)
         }
       }
-      row.append(node('span','点选矿图亮格','hint'))
-    } else {
-      const entries = choices(a)
+      const card = view.private_state.hand?.[Number(a.action_type.slice(5))-1]
+      const count = geo.filter(o => o.loc.turn === null || o.loc.turn === flipped).length
+      row.append(node('span',[card?.directions && portLabel(card.directions[flipped]), count + ' 个可选位置'].filter(Boolean).join(' · '),'hint'))
+      if (card?.directions && !geo.some(o => o.loc.turn === 1-flipped))
+        row.append(node('span','另一方向 · ' + portLabel(card.directions[1-flipped]),'hint'))
+    } else if (!supplies.isSupply(a.action_type)) {
       if (entries.length > 4) row.append(choiceMenu(a, entries))
-      else for (const c of entries) row.append(btn(c.title,()=>{selectedKey=c.const;render()},undefined,selectedKey===c.const))
+      else if (!current || entries.length > 1) {
+        for (const c of entries) row.append(btn(c.title,()=>prepare(a,c.const),undefined,selectedKey===c.const))
+      }
     }
-    const current=choices(a).find(c=>c.const===selectedKey)
-    const send=btn(current?'预填 · '+current.title:'预填行动',()=>submit(a,selectedKey),'primary')
-    send.disabled=!current;row.append(send,btn('重选',()=>{reset();render()}));controls.append(row)
+    if (row.childElementCount) controls.append(row)
+    if (current && panel.ready) {
+      const review = node('div', undefined, 'review')
+      review.append(node('strong', current.title), node('span', '按 Enter 或点击底部确认'))
+      controls.append(review)
+    } else if (geo.length) {
+      controls.append(node('p', '点击矿图上的亮格选择位置', 'hint'))
+    }
   }
   function mineHeight() {
     const stage = el('stage'), play = el('play'), board = el('viewport'), side = el('side')
@@ -186,7 +203,8 @@
     const stacked = !side.hidden && side.offsetTop > board.offsetTop
     const sideHeight = side.hidden ? 0 : side.offsetHeight
     const below = stacked ? sideHeight + parseFloat(getComputedStyle(play).rowGap) : 0
-    const available = Math.max(80, window.innerHeight - surround - below - 1)
+    const minimum = stacked ? Math.min(300, window.innerWidth * .6) : 160
+    const available = Math.max(minimum, document.body.clientHeight - surround - below - 1)
     const fitted = Math.min(preferred, available) + 'px'
     if (board.style.height !== fitted) board.style.height = fitted
     return surround + (stacked ? preferred + below : Math.max(preferred, sideHeight)) + 1
@@ -196,9 +214,17 @@
     const a=active(), p=view.public_state
     el('heading').textContent=p.mode ? p.mode+' · 第 '+view.round_num+' 轮' : '矮人矿坑'
     el('summary').textContent=p.summary
+    const results = el('results')
+    results.replaceChildren()
+    p.seats.forEach((seat, index) => {
+      if (seat.role === undefined) return
+      const player = view.players[index]
+      const score = seat.score === undefined ? '' : ' · ' + seat.score + ' 金'
+      results.append(node('span', player.seat_no + ' 号 ' + player.display_name + ' · ' + faceName(seat.role) + score))
+    })
     el('stocks').hidden=false;el('draw').textContent='牌库 '+p.draw;el('discard').textContent='弃牌 '+p.discard
     supplies.sync(view)
-    showSeats();showMine(a);showHand(a);showControls(a)
+    showMine(a);showHand(a);showControls(a)
     el('side').hidden = !hand.childElementCount && !controls.childElementCount && !el('feedback').textContent
     reportSize()
   }
@@ -249,9 +275,10 @@
     render, feedback: el('feedback'),
     selectDraft(type, value) {
       reset()
-      if (supplies.selectDraft(type, value) || !type) return
+      supplies.selectDraft(type, value)
+      if (!type) return
       actionId = type
-      selectedKey = value
+      selectedKey = value || ''
       flipped = location(value)?.turn || 0
     },
     sync(m, changed) {
@@ -271,6 +298,6 @@
       else scheduler.schedule(m.presentation)
     },
   })
-  const { actions, submit } = panel
-  const supplies = window.createSupplies(panel, () => scheduler.preempt())
+  const { actions, prepare } = panel
+  const supplies = window.createSupplies(panel, () => scheduler.preempt(), clearSelection)
 })()

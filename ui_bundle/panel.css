@@ -11,7 +11,7 @@
 * {box-sizing:border-box}
 body {margin:0}
 [hidden] {display:none !important}
-main {padding:10px 12px;background:linear-gradient(130deg,#26332e,#17211f 52%,#202923)}
+main {padding:12px;background:linear-gradient(130deg,#26332e,#17211f 52%,#202923)}
 header {display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 h1 {margin:0;font-family:"Noto Serif SC",SimSun,serif;font-size:clamp(18px,2.5vw,24px);letter-spacing:.06em}
 p {margin:3px 0;color:var(--muted)}
@@ -21,9 +21,7 @@ button:focus-visible,[tabindex]:focus-visible {outline:3px solid var(--brass);ou
 button:disabled {opacity:.58;cursor:default}
 #stocks {display:flex;gap:7px;align-items:center;flex-wrap:wrap;color:#f3dba4;font-variant-numeric:tabular-nums;white-space:nowrap}
 #stocks span {border-bottom:1px solid #877655;padding:4px 2px}
-#seats {display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 8px}
-.seat {max-width:100%;overflow-wrap:anywhere;font-size:12px;line-height:1.35;border:1px solid #45554d;border-radius:4px;padding:4px 7px;color:#c4c9bb}
-.seat.active {color:#ffdda0;border-color:#a88c58;background:#33382b}
+#results:not(:empty) {display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:6px;color:var(--brass);overflow-wrap:anywhere}
 #play {position:relative;display:grid;grid-template-columns:minmax(0,5.2fr) minmax(220px,1.35fr);gap:12px;align-items:start}
 #play:has(#viewport[hidden]),#play:has(#side[hidden]) {grid-template-columns:minmax(0,1fr)}
 #side {min-width:0}
@@ -53,12 +51,26 @@ button:disabled {opacity:.58;cursor:default}
 .cell .reversed {transform:rotate(180deg)}
 .art {background-repeat:no-repeat;display:block;aspect-ratio:108/154}
 #hand {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:6px}
+@media (min-width:611px) and (max-width:1150px) {
+  #hand {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #hand .hand-card {grid-template-columns:31px minmax(0,1fr);padding:3px;gap:4px}
+  #controls:has(.action-title) {padding:7px}
+  .action-title {font-size:13px}
+  #controls .options button {padding:5px 8px}
+}
 #hand:empty {display:none}
 .hand-card {display:grid;grid-template-columns:minmax(28px,40px) minmax(0,1fr);align-items:center;gap:6px;padding:4px 6px 4px 4px;min-width:0;text-align:left}
 .hand-card .art {width:100%;border-radius:3px}
 .hand-card span:last-child {font-size:12px;line-height:1.3;overflow-wrap:anywhere}
 .hand-card:disabled {opacity:.76}
 #controls {display:grid;gap:8px;margin-top:8px}
+#controls:has(.action-title) {padding:10px;border:1px solid #826b43;border-radius:7px;background:#192521;overflow-wrap:anywhere}
+.action-title {display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--brass)}
+.action-title button {flex:none;padding:3px 9px;font-size:13px}
+.review {display:grid;gap:3px;padding:8px 10px;border-left:3px solid var(--brass);background:linear-gradient(90deg,#594a2d80,transparent);font-size:13px}
+.review strong {color:#ffe1a4;font-size:14px}
+.review span {color:#dfd8c5}
+#hand .hand-card[aria-pressed="true"] {box-shadow:inset 0 0 0 1px var(--brass);background:#55482f;color:#ffe3ae}
 .options {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .options select {min-width:0;max-width:100%;padding:5px;color:inherit;background:#27352e;border:1px solid var(--edge);border-radius:4px;font:inherit}
 .hint {color:#d8d5c2;margin:0;font-size:13px}
@@ -83,8 +95,6 @@ button:disabled {opacity:.58;cursor:default}
 @media (max-width:610px) {
   main {padding:8px}
   header {flex-wrap:wrap;gap:2px 8px}
-  #seats {gap:3px;margin:4px 0 6px}
-  .seat {padding:2px 4px;font-size:11px}
   #play {grid-template-columns:minmax(0,1fr);gap:7px}
   #viewport {--preferred-map-height:460px}
   #hand {grid-template-columns:repeat(auto-fit,minmax(min(100%,40px),1fr));gap:3px}
@@ -95,3 +105,31 @@ button:disabled {opacity:.58;cursor:default}
   .mode {min-width:140px;grid-template-columns:38px 1fr}
 }
 @media (prefers-reduced-motion:reduce) {.fly {display:none}}
+
+/* 预留宿主两侧悬浮工具区。只滚动下方内容，防止棋子和按钮滑入顶角。 */
+html {
+  --safe: max(64px, calc(52px + env(safe-area-inset-top)));
+  --usable: calc(100dvh - var(--safe));
+  overflow: hidden;
+}
+@media (max-height:460px) {
+  html { --safe: max(48px, calc(36px + env(safe-area-inset-top))) }
+}
+body {
+  margin: var(--safe) 0 0;
+  height: var(--usable);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#play {margin-top:8px}
+body #supplies,body #tile-detail {top:var(--safe);max-height:calc(var(--usable) - 12px);overflow:auto}
+#motion {clip-path:inset(var(--safe) 0 0)}
+@media (min-width:540px) and (max-height:540px) {
+  main {padding:6px}
+  main > header {flex-wrap:nowrap;gap:6px}
+  main #stocks {width:auto;font-size:12px;max-width:55%}
+  main h1 {font-size:16px}
+  main > header p {font-size:12px}
+  #play {grid-template-columns:minmax(0,1fr) minmax(188px,33%);gap:6px}
+  #side {max-height:max(164px,calc(var(--usable) - 82px));overflow:auto}
+}
