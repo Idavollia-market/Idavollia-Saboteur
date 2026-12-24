@@ -443,20 +443,27 @@ fn mine_includes_supplies_and_keeps_actions_scoped_to_the_acting_seat() {
     let panels = layout["root"]["children"].as_array().unwrap();
     assert_eq!(panels.len(), 1);
     assert_eq!(panels[0]["content"]["panel_id"], "mine");
+    assert_eq!(panels[0]["height"], "auto");
     let waiting = seat_view(&b, 1);
     assert_eq!(waiting.ui_directives, acting.ui_directives);
     assert_eq!(waiting.private_state["role"], b.players[1].role_face);
-    for other in [waiting, projected] {
+    for other in [&waiting, &projected] {
         assert!(other.allowed_actions.is_empty());
         assert!(!serde_json::to_string(&other).unwrap().contains("own-map"));
     }
 
     perform(&mut b, &clear.action_type, option.as_str().unwrap());
     assert!(!b.players[0].marks.contains(&Mark::Theft));
-    b.stage = Stage::Over;
-    let end = seat_view(&b, 0);
-    assert_eq!(end.ui_directives, acting.ui_directives);
-    assert_eq!(end.public_state["seats"][0]["score"], b.players[0].gold);
+    for stage in [Stage::Draft, Stage::Steal, Stage::Rest, Stage::Over] {
+        b.stage = stage;
+        let end = seat_view(&b, 0);
+        assert_eq!(end.ui_directives, acting.ui_directives);
+        let spec = b.project(viewer("public", ViewerAccess::Spectator));
+        assert_eq!(spec.ui_directives, projected.ui_directives);
+        if stage == Stage::Over {
+            assert_eq!(end.public_state["seats"][0]["score"], b.players[0].gold);
+        }
+    }
 }
 
 #[test]
@@ -464,9 +471,12 @@ fn mine_projection_lists_every_tile_and_each_private_hand_card_once() {
     let mut b = board(3, Mode::Base, &mut Seeded(5));
     b.tiles.extend((1..=6).map(|x| Tile::new(Pos(x, 0), 220)));
     let view = seat_view(&b, 0);
-    let wire=serde_json::to_value(&view.ui_directives).unwrap();
-    assert_eq!(wire[0]["root"]["children"][0]["content"]["panel_id"],"mine");
-    assert_eq!(wire[0]["root"]["children"][1]["content"]["panel_id"],"identity");
+    let wire = serde_json::to_value(&view.ui_directives).unwrap();
+    let panels = wire[0]["root"]["children"].as_array().unwrap();
+    assert_eq!(panels.len(), 2);
+    assert_eq!(panels[0]["content"]["panel_id"], "mine");
+    assert_eq!(panels[1]["content"]["panel_id"], "identity");
+    assert!(panels.iter().all(|panel| panel["height"] == "auto"));
     let tiles = view.public_state["tiles"].as_array().unwrap();
     assert_eq!(tiles.len(), b.tiles.len());
     for t in &b.tiles {

@@ -10,6 +10,8 @@
 }
 * {box-sizing:border-box}
 body {margin:0}
+html.layout-allocated {height:100%;overflow:hidden}
+html.layout-allocated main {min-height:100%}
 [hidden] {display:none !important}
 main {padding:12px;background:linear-gradient(130deg,#26332e,#17211f 52%,#202923)}
 header {display:flex;align-items:flex-start;justify-content:space-between;gap:12px}

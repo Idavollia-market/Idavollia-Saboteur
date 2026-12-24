@@ -152,7 +152,7 @@ impl Board {
             panel_id: "mine".into(),
         })
         .key("mine")
-        .height(vh(90))
+        .height(auto())
         .min_width(760)
         .width(fr(3))];
         let entries = if let Some(i) = who {
@@ -161,6 +161,7 @@ impl Board {
                     panel_id: "identity".into(),
                 })
                 .key("identity")
+                .height(auto())
                 .width(fr(1))
                 .min_width(252)
                 .max_width(340),
