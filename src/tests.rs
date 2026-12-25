@@ -443,7 +443,7 @@ fn mine_includes_supplies_and_keeps_actions_scoped_to_the_acting_seat() {
     let panels = layout["root"]["children"].as_array().unwrap();
     assert_eq!(panels.len(), 1);
     assert_eq!(panels[0]["content"]["panel_id"], "mine");
-    assert_eq!(panels[0]["height"], "auto");
+    assert_eq!(panels[0]["height"], json!({"vh": 80}));
     let waiting = seat_view(&b, 1);
     assert_eq!(waiting.ui_directives, acting.ui_directives);
     assert_eq!(waiting.private_state["role"], b.players[1].role_face);
@@ -476,7 +476,8 @@ fn mine_projection_lists_every_tile_and_each_private_hand_card_once() {
     assert_eq!(panels.len(), 2);
     assert_eq!(panels[0]["content"]["panel_id"], "mine");
     assert_eq!(panels[1]["content"]["panel_id"], "identity");
-    assert!(panels.iter().all(|panel| panel["height"] == "auto"));
+    assert_eq!(panels[0]["height"], json!({"vh": 80}));
+    assert_eq!(panels[1]["height"], "auto");
     let tiles = view.public_state["tiles"].as_array().unwrap();
     assert_eq!(tiles.len(), b.tiles.len());
     for t in &b.tiles {
@@ -597,4 +598,16 @@ fn port_hints_follow_legal_placements_and_ignore_hidden_goals() {
     assert_eq!(hints,directions(&b));
     let observer = b.project(viewer("viewer",ViewerAccess::Spectator));
     assert!(observer.private_state.get("hand").is_none());
+}
+#[test]
+fn placement_form_keeps_wire_keys_and_displays_directions() {
+    use crate::actions::{Choice, Move, Offer, Target};
+    let tile = Tile { pos: Pos(-1, 2), face: START, flipped: true };
+    let action = Offer {
+        id: "play_2".into(), label: "手牌 2".into(), field: "to_2".into(), card_id: Some("r1-c2".into()),
+        choices: vec![Choice { key: "(-1,2) · 倒放".into(), label: "".into(), op: Move::Play(1, Target::Tile(tile)) }],
+    }.into_allowed();
+    let props = &action.payload_schema["properties"];
+    assert_eq!(props["card_id"]["oneOf"][0], json!({"const":"r1-c2","title":"手牌 2"}));
+    assert_eq!(props["to_2"]["oneOf"][0], json!({"const":"(-1,2) · 倒放","title":"入口左1格下2格 · 倒放"}));
 }

@@ -76,41 +76,37 @@ impl Offer {
         }
     }
     pub(crate) fn into_allowed(self) -> AllowedAction {
-        // 点选牌位已生成，把候选字符串直接移入 Schema。矿图变大时避免反复序列化整棵选项树。
+        // 原始键只用于提交，表单与矿图共用相对于入口的中文方向。
         let placement = matches!(
             self.choices.first().map(|c| &c.op),
             Some(Move::Play(_, Target::Tile(_)))
         );
         let mut field_schema = json!({
-            "title": if placement { "矿道坐标与方向" } else { &self.label },
+            "title": if placement { "从入口数格，或直接点矿图亮格" } else { &self.label },
         });
-        if placement {
-            field_schema["enum"] = Value::Array(
-                self.choices
-                    .into_iter()
-                    .map(|c| Value::String(c.key))
-                    .collect(),
-            );
-        } else {
-            field_schema["oneOf"] = Value::Array(
-                self.choices
-                    .into_iter()
-                    .map(|c| {
-                        Value::Object(Map::from_iter([
-                            ("const".into(), Value::String(c.key)),
-                            ("title".into(), Value::String(c.label)),
-                        ]))
-                    })
-                    .collect(),
-            );
-        }
+        field_schema["oneOf"] = Value::Array(
+            self.choices.into_iter().map(|c| {
+                let label = if let Move::Play(_, Target::Tile(tile)) = c.op {
+                    let Pos(x, y) = tile.pos;
+                    let mut text = String::from("入口");
+                    if x != 0 { text.push_str(&format!("{}{}格", if x > 0 { "右" } else { "左" }, x.abs())); }
+                    if y != 0 { text.push_str(&format!("{}{}格", if y > 0 { "下" } else { "上" }, y.abs())); }
+                    text.push_str(if tile.flipped { " · 倒放" } else { " · 正放" });
+                    text
+                } else { c.label };
+                Value::Object(Map::from_iter([
+                    ("const".into(), Value::String(c.key)),
+                    ("title".into(), Value::String(label)),
+                ]))
+            }).collect(),
+        );
         let mut required = vec![Value::String(self.field.clone())];
         let mut props = Map::new();
         props.insert(self.field, field_schema);
         if let Some(card) = self.card_id {
             props.insert(
                 "card_id".into(),
-                json!({"type":"string","title":"所选手牌","enum":[card]}),
+                json!({"type":"string","title":"所选手牌","oneOf":[{"const":card,"title":self.label}]}),
             );
             required.push(Value::String("card_id".into()));
         }

@@ -62,7 +62,7 @@
     el('viewport').hidden = !tiles.length
     mine.replaceChildren()
     if (!tiles.length) return
-    const selectedCard = handCards(view).find(c => c.instance_id === a?.payload_schema.properties.card_id?.enum?.[0])
+    const selectedCard = handCards(view).find(c => c.instance_id === a?.payload_schema.properties.card_id?.oneOf?.[0]?.const)
     const options = panel.external ? [] : coordinateOptions(a)
     const placed = new Map(tiles.map(t => [t.pos.join(','), t]))
     const targets = new Map()
@@ -100,7 +100,8 @@
         if (tile.flipped) image.classList.add('reversed')
         cell.append(image)
         cell.dataset.instanceId = 'cell:' + pos
-      } else if (selected && selectedCard) {
+      } else if (option && selectedCard && option.loc.turn !== null) {
+        cell.classList.toggle('preview', !selected)
         const image = art(selectedCard.asset_id)
         if (flipped) image.classList.add('reversed')
         cell.append(image)
@@ -152,7 +153,7 @@
       return
     }
     if (view.phase !== 'dig') a = actions()[0]
-    if (!a) {controls.append(node('p','选手牌出牌，或点「矿井补给」换牌。','hint'));return}
+    if (!a) {controls.append(node('p','选手牌 → 选方向 → 点亮格预览。换牌请点「矿井补给」。','hint'));return}
     const entries = choices(a)
     const current = entries.find(c => c.const === selectedKey)
     const title = node('div', undefined, 'action-title')
@@ -188,7 +189,9 @@
     if (row.childElementCount) controls.append(row)
     if (current && panel.ready) {
       const review = node('div', undefined, 'review')
-      review.append(node('strong', current.title), node('span', '按 Enter 或点击底部确认'))
+      const pos = location(current.const)
+      const label = pos && pos.turn !== null ? '已选亮格 · ' + (pos.turn ? '倒放 180°' : '正放') : current.title
+      review.append(node('strong', label), node('span', '按 Enter 或点击底部确认'))
       controls.append(review)
     } else if (geo.length) {
       controls.append(node('p', '点击矿图上的亮格选择位置', 'hint'))
@@ -212,6 +215,45 @@
     const fitted = Math.min(preferred, available) + 'px'
     if (board.style.height !== fitted) board.style.height = fitted
     return 0
+  }
+  // 只读本席已获授权的侦查记录。松开、失焦、换帽和切席时均清掉正文。
+  const hold = el('hold-intel'), result = el('intel-result')
+  let intel = [], held = null
+  function conceal() {
+    held = null
+    result.hidden = true
+    result.replaceChildren()
+  }
+  function reveal(input) {
+    if (!intel.length || held !== null || document.hidden) return
+    held = input
+    result.replaceChildren(...intel.map(({seat,face}) =>
+      node('p', seat + ' 号席 · ' + faceName(face))))
+    result.hidden = false
+  }
+  hold.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0) return
+    hold.setPointerCapture(e.pointerId)
+    reveal(e.pointerId)
+  })
+  hold.addEventListener('keydown', e => {
+    if (e.key === 'Escape') conceal()
+    if (e.key !== ' ' && e.key !== 'Enter') return
+    e.preventDefault()
+    if (!e.repeat) reveal(e.key)
+  })
+  hold.addEventListener('keyup', e => { if (held === e.key) conceal() })
+  for (const type of ['pointerup','lostpointercapture','pointercancel','blur']) hold.addEventListener(type,conceal)
+  hold.addEventListener('contextmenu', e => e.preventDefault())
+  window.addEventListener('blur',conceal)
+  window.addEventListener('pagehide',conceal)
+  document.addEventListener('visibilitychange',conceal)
+  function syncIntel(next) {
+    conceal()
+    const mine = next.private_state
+    intel = Number.isInteger(mine?.role) && Array.isArray(mine.inspected) ? mine.inspected : []
+    el('intel').hidden = !intel.length
+    el('intel-notice').textContent = intel.length ? '侦查记录 · ' + intel.length + ' 人 · 仅自己可见' : ''
   }
   function render() {
     if (!view) return
@@ -295,6 +337,7 @@
         supplies.reset()
         previousAnchors=anchors();scheduler.preempt();reset()
       }
+      syncIntel(m.view)
       view=m.view
       playSpeed=Number.isFinite(m.speed) && m.speed>0 ? m.speed : 1
       scheduler.setSpeed(playSpeed);render()

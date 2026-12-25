@@ -206,7 +206,7 @@
     function prepare(action, value) {
       if (!actions().includes(action) || !choices(action).some(choice => choice.const === value)) return
       const payload = { [field(action)]: value }
-      const card = action.payload_schema.properties.card_id?.enum?.[0]
+      const card = action.payload_schema.properties.card_id?.oneOf?.[0]?.const
       if (card) payload.card_id = card
       draft.update(action.action_type, payload)
     }
