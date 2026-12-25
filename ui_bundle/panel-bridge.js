@@ -171,7 +171,7 @@
       if (frame) return
       frame = requestAnimationFrame(() => {
         frame = 0
-        const height = measure(autoHeight)
+        const height = measure(autoHeight) + document.body.getBoundingClientRect().top
         if (!autoHeight) return
         if (Number.isFinite(height) && height > 0 && height !== lastHeight) {
           lastHeight = height
@@ -197,13 +197,13 @@
       feedback.textContent = message
       const action = view.allowed_actions.find(a => a.action_type === state.action_type)
       const value = action && state.payload?.[field(action)]
-      if (!action) selectDraft()
-      else if (choices(action).some(o => o.const === value)) selectDraft(action.action_type, value)
+      const choice = choices(action).find(o => o.const === value)
+      selectDraft(action?.action_type, choice?.const)
       render()
     })
     const actions = () => !view || readOnly || draft.busy ? [] : view.allowed_actions
 
-    function submit(action, value) {
+    function prepare(action, value) {
       if (!actions().includes(action) || !choices(action).some(choice => choice.const === value)) return
       const payload = { [field(action)]: value }
       const card = action.payload_schema.properties.card_id?.enum?.[0]
@@ -227,7 +227,12 @@
       }
     })
     parent.postMessage({ type: 'ready' }, '*')
-    return { actions, submit, get waiting() { return draft.busy } }
+    return {
+      actions, prepare, cancel: draft.cancel,
+      get waiting() { return draft.busy },
+      get external() { return !!draft.state.action_type && !draft.owned },
+      get ready() { return draft.state.ready && !draft.busy },
+    }
   }
 
   window.MinePanel = {

@@ -170,6 +170,21 @@ impl Mine {
         frontier
     }
 
+    /// 仅根据公开边界解释两种方向的接口，不读取暗置终点牌面。
+    pub(crate) fn orientation(frontier: &BTreeMap<Pos, Border>, face: u16, flipped: bool) -> (u8,u8) {
+        let ports = Tile {pos:ORIGIN, face, flipped}.ports();
+        let reason = if !frontier.values().any(|edge| ports & edge.fixed == edge.openings) {1}
+            else if frontier.values().any(|edge| Self::fits(edge, face, ports)) {0}
+            else if cards::ladder(face) {2} else {3};
+        (ports, reason)
+    }
+
+    fn fits(edge: &Border, face: u16, ends: u8) -> bool {
+        ends & edge.fixed == edge.openings && if cards::ladder(face) {
+            edge.path_neighbor && !edge.goal_neighbor
+        } else { ends & edge.live != 0 }
+    }
+
     pub(crate) fn placements(frontier: &BTreeMap<Pos, Border>, face: u16) -> Vec<Tile> {
         let mut options = Vec::new();
         let upright = Tile::new(ORIGIN, face);
@@ -177,15 +192,7 @@ impl Mine {
         for (&pos, edge) in frontier {
             for flipped in [false, true] {
                 let ends = if flipped { reverse(ports) } else { ports };
-                if ends & edge.fixed != edge.openings {
-                    continue;
-                }
-                let connected = if cards::ladder(face) {
-                    edge.path_neighbor && !edge.goal_neighbor
-                } else {
-                    ends & edge.live != 0
-                };
-                if connected {
+                if Self::fits(edge, face, ends) {
                     options.push(Tile { pos, face, flipped });
                 }
             }

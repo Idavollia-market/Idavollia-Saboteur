@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>我的身份</title>
+  <link rel="stylesheet" href="sprites.css">
+  <link rel="stylesheet" href="identity.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>我的身份</h1>
+      <span id="seat"></span>
+    </header>
+    <button type="button" id="peek" disabled>
+      <span class="art" data-art="back" aria-hidden="true"></span>
+      <strong>按住查看身份</strong>
+      <span id="hint">松开即隐藏</span>
+    </button>
+  </main>
+  <script src="panel-bridge.js"></script>
+  <script src="identity.js"></script>
+</body>
+</html>

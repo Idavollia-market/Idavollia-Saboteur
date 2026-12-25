@@ -60,10 +60,22 @@ impl Board {
     }
     fn secrets(&self, i: usize) -> Value {
         let p = &self.players[i];
+        let mut frontier = None;
         let hand: Vec<_> = p
             .hand
             .iter()
-            .map(|c| json!({"card_id": c.id, "face": c.face}))
+            .map(|c| {
+                let mut data = json!({"card_id": c.id, "face": c.face});
+                if i == self.turn && self.stage == Stage::Dig && matches!(cards::effect(c.face), cards::Effect::Path) {
+                    if !p.can_build() {
+                        data["blocked"] = json!(true);
+                    } else {
+                        let edges = frontier.get_or_insert_with(|| crate::mine::Mine::new(&self.tiles).borders());
+                        data["directions"] = json!([false,true].map(|flip| crate::mine::Mine::orientation(edges,c.face,flip)));
+                    }
+                }
+                data
+            })
             .collect();
         let inspections: Vec<_> = p
             .inspected
@@ -91,13 +103,16 @@ impl Board {
         }
         json!({})
     }
-    fn drawer(&self, i: usize) -> Vec<SecretEntry> {
+    fn drawer(&self, i: usize, include_identity: bool) -> Vec<SecretEntry> {
         let p = &self.players[i];
-        let mut entries = vec![SecretEntry {
-            label: format!("{} · 本轮身份", p.seat.display_name),
-            content: format!("{}，目前持有 {} 块黄金。", cards::name(p.role_face), p.gold),
-            asset_id: Some(cards::asset(p.role_face, false)),
-        }];
+        let mut entries = Vec::new();
+        if include_identity {
+            entries.push(SecretEntry {
+                label: format!("{} · 本轮身份", p.seat.display_name),
+                content: format!("{}，目前持有 {} 块黄金。", cards::name(p.role_face), p.gold),
+                asset_id: Some(cards::asset(p.role_face, false)),
+            });
+        }
         for (j, face) in p
             .maps
             .iter()
@@ -133,20 +148,34 @@ impl Board {
             vec![]
         };
         // 矿井补给在矿图内部按需打开，和矿图共用同一份行动草稿。
-        let mut ui = vec![layout(
-            item(StageComponent::NamedSandboxPanel {
-                panel_id: "mine".into(),
-            })
-            .height(auto()),
-        )];
-        if who.is_some() || privileged {
-            let entries = if let Some(i) = who {
-                self.drawer(i)
-            } else {
-                (0..self.players.len())
-                    .flat_map(|i| self.drawer(i))
-                    .collect()
-            };
+        let mut panels = vec![item(StageComponent::NamedSandboxPanel {
+            panel_id: "mine".into(),
+        })
+        .key("mine")
+        .height(auto())
+        .min_width(760)
+        .width(fr(3))];
+        let entries = if let Some(i) = who {
+            panels.push(
+                item(StageComponent::NamedSandboxPanel {
+                    panel_id: "identity".into(),
+                })
+                .key("identity")
+                .height(auto())
+                .width(fr(1))
+                .min_width(252)
+                .max_width(340),
+            );
+            self.drawer(i, false)
+        } else if privileged {
+            (0..self.players.len())
+                .flat_map(|i| self.drawer(i, true))
+                .collect()
+        } else {
+            vec![]
+        };
+        let mut ui = vec![layout(row(panels))];
+        if !entries.is_empty() {
             ui.push(UiDirective::SecretDrawer {
                 entries,
                 press_to_reveal: !privileged,

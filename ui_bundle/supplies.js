@@ -1,12 +1,12 @@
 /** 矿图内的补给浮层。公开牌堆和状态，选牌范围与草稿由矿图的宿主连接提供。 */
-window.createSupplies = function (panel, preempt) {
+window.createSupplies = function (panel, preempt, clearSelection) {
   'use strict'
   const { art, node, seatBadges, choices, handCards } = window.MinePanel
   const el = id => document.getElementById(id)
   const dialog = el('supplies'), open = el('open-supplies')
   const confirm = el('confirm'), hand = el('supply-hand'), operations = el('operations')
   const isSupply = type => type === 'discard' || type?.startsWith('remove_')
-  const offers = () => panel.actions().filter(a => isSupply(a.action_type))
+  const offers = () => panel.external ? [] : panel.actions().filter(a => isSupply(a.action_type))
   let view, actionId = '', slots = []
 
   function showStatus() {
@@ -51,7 +51,8 @@ window.createSupplies = function (panel, preempt) {
       ? '已选 ' + slots.length + ' 张' + (slots.length < min ? '，还需 ' + (min - slots.length) + ' 张' : '')
       : '请选择 ' + range + ' 张手牌'
     confirm.disabled = !entries.some(entry => entry.const === slots.join(','))
-    confirm.textContent = active.action_type === 'discard' ? '预填暗弃' : '预填自救'
+    confirm.hidden = min === max
+    if (confirm.hidden) el('selection').textContent += '，选满后到底部确认'
   }
 
   function render() {
@@ -88,6 +89,7 @@ window.createSupplies = function (panel, preempt) {
       button.addEventListener('click', () => {
         slots = nextSelection(index + 1)
         updateSelection(active)
+        if (confirm.hidden && !confirm.disabled) finishSelection()
       })
       hand.append(button)
     })
@@ -96,6 +98,7 @@ window.createSupplies = function (panel, preempt) {
 
   open.addEventListener('click', () => {
     preempt()
+    if (!panel.external && offers().length) clearSelection()
     render()
     dialog.showModal()
     dialog.scrollTop = 0
@@ -107,14 +110,16 @@ window.createSupplies = function (panel, preempt) {
     if (event.clientX < box.left || event.clientX > box.right ||
         event.clientY < box.top || event.clientY > box.bottom) dialog.close()
   })
-  confirm.addEventListener('click', () => {
+  function finishSelection() {
     const action = offers().find(a => a.action_type === actionId)
     if (!action) return
-    panel.submit(action, slots.join(','))
     dialog.close()
-  })
+    panel.prepare(action, slots.join(','))
+  }
+  confirm.addEventListener('click', finishSelection)
 
   return {
+    isSupply,
     reset() {
       dialog.close()
       hand.replaceChildren()
@@ -125,8 +130,7 @@ window.createSupplies = function (panel, preempt) {
     selectDraft(type, value) {
       const supply = isSupply(type)
       actionId = supply ? type : ''
-      slots = supply ? value.split(',').map(Number) : []
-      return supply
+      slots = supply && value ? value.split(',').map(Number) : []
     },
     sync(next) {
       view = next

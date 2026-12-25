@@ -355,6 +355,11 @@ fn private_checks_stay_with_the_inspector_and_hats_invalidate_old_information() 
     b.players[1].hand = vec![card("spy", 1905)];
     perform(&mut b, "play_1", "1");
     assert_eq!(b.players[1].inspected[&0], b.players[0].role_face);
+    assert!(matches!(
+        &seat_view(&b, 1).ui_directives[1],
+        UiDirective::SecretDrawer { entries, press_to_reveal: true }
+            if entries.len() == 1 && entries[0].label.starts_with("侦查")
+    ));
     let next_role = *b.unused_roles.last().unwrap();
     b.players[2].hand = vec![card("hat", 1906)];
     let events = perform(&mut b, "play_1", "1");
@@ -385,7 +390,13 @@ fn private_checks_stay_with_the_inspector_and_hats_invalidate_old_information() 
     let p1_view = seat_view(&b, 0);
     assert_eq!(p1_view.private_state["role"], next_role);
     assert_eq!(p1_view.private_state["maps"][0], b.goals[0]);
+    assert!(matches!(
+        &p1_view.ui_directives[1],
+        UiDirective::SecretDrawer { entries, press_to_reveal: true }
+            if entries.len() == 1 && entries[0].label.starts_with("藏宝图")
+    ));
     let p2_view = seat_view(&b, 1);
+    assert_eq!(p2_view.ui_directives.len(), 1);
     assert!(p2_view.private_state["maps"][0].is_null());
     assert!(p2_view.private_state.get("inspected").is_none());
     assert!(p2_view.public_state["seats"][0]["count"].is_number());
@@ -396,37 +407,22 @@ fn private_checks_stay_with_the_inspector_and_hats_invalidate_old_information() 
         3
     );
     assert!(replay.allowed_actions.is_empty());
+    assert_eq!(replay.ui_directives[0], projected.ui_directives[0]);
+    assert!(matches!(
+        &replay.ui_directives[1],
+        UiDirective::SecretDrawer { entries, .. }
+            if entries.iter().filter(|e| e.label.ends_with("本轮身份")).count() == 3
+    ));
 }
 
 #[test]
 fn mine_includes_supplies_and_keeps_actions_scoped_to_the_acting_seat() {
     let mut b = board(3, Mode::Expansion, &mut Seeded(4));
-    let mine = layout(
-        item(StageComponent::NamedSandboxPanel {
-            panel_id: "mine".into(),
-        })
-        .height(auto()),
-    );
     b.players[0].marks.push(Mark::Theft);
     b.players[0].hand = vec![card("own-map", 210), card("own-tunnel", 220)];
     let acting = seat_view(&b, 0);
-    assert_eq!(acting.ui_directives[0], mine);
-    assert_eq!(
-        serde_json::to_value(&mine).unwrap(),
-        json!({
-            "component": "layout",
-            "root": {
-                "kind": "item",
-                "height": "auto",
-                "content": {"component": "sandbox_panel", "panel_id": "mine"}
-            }
-        })
-    );
-    assert!(matches!(
-        acting.ui_directives[1],
-        UiDirective::SecretDrawer { .. }
-    ));
-    assert_eq!(acting.ui_directives.len(), 2);
+    assert_eq!(acting.ui_directives.len(), 1);
+    assert_eq!(acting.private_state["role"], b.players[0].role_face);
     assert!(
         acting
             .allowed_actions
@@ -443,13 +439,15 @@ fn mine_includes_supplies_and_keeps_actions_scoped_to_the_acting_seat() {
     let projected = b.project(viewer("p1", ViewerAccess::Spectator));
     assert_eq!(projected.private_state, json!({}));
     assert_eq!(projected.ui_directives.len(), 1);
-    for other in [seat_view(&b, 1), projected] {
-        assert_eq!(other.ui_directives[0], mine);
-        assert!(
-            other.ui_directives[1..]
-                .iter()
-                .all(|ui| matches!(ui, UiDirective::SecretDrawer { .. }))
-        );
+    let layout = serde_json::to_value(&projected.ui_directives[0]).unwrap();
+    let panels = layout["root"]["children"].as_array().unwrap();
+    assert_eq!(panels.len(), 1);
+    assert_eq!(panels[0]["content"]["panel_id"], "mine");
+    assert_eq!(panels[0]["height"], "auto");
+    let waiting = seat_view(&b, 1);
+    assert_eq!(waiting.ui_directives, acting.ui_directives);
+    assert_eq!(waiting.private_state["role"], b.players[1].role_face);
+    for other in [&waiting, &projected] {
         assert!(other.allowed_actions.is_empty());
         assert!(!serde_json::to_string(&other).unwrap().contains("own-map"));
     }
@@ -459,14 +457,12 @@ fn mine_includes_supplies_and_keeps_actions_scoped_to_the_acting_seat() {
     for stage in [Stage::Draft, Stage::Steal, Stage::Rest, Stage::Over] {
         b.stage = stage;
         let end = seat_view(&b, 0);
-        assert_eq!(end.ui_directives[0], mine);
-        assert!(matches!(
-            end.ui_directives[1],
-            UiDirective::SecretDrawer { .. }
-        ));
-        assert_eq!(end.ui_directives.len(), 2);
+        assert_eq!(end.ui_directives, acting.ui_directives);
         let spec = b.project(viewer("public", ViewerAccess::Spectator));
-        assert_eq!(spec.ui_directives, vec![mine.clone()]);
+        assert_eq!(spec.ui_directives, projected.ui_directives);
+        if stage == Stage::Over {
+            assert_eq!(end.public_state["seats"][0]["score"], b.players[0].gold);
+        }
     }
 }
 
@@ -475,15 +471,12 @@ fn mine_projection_lists_every_tile_and_each_private_hand_card_once() {
     let mut b = board(3, Mode::Base, &mut Seeded(5));
     b.tiles.extend((1..=6).map(|x| Tile::new(Pos(x, 0), 220)));
     let view = seat_view(&b, 0);
-    assert!(matches!(
-        view.ui_directives.first(),
-        Some(UiDirective::Layout {
-            root: LayoutNode::Item {
-                content: StageComponent::NamedSandboxPanel { panel_id },
-                ..
-            }
-        }) if panel_id == "mine"
-    ));
+    let wire = serde_json::to_value(&view.ui_directives).unwrap();
+    let panels = wire[0]["root"]["children"].as_array().unwrap();
+    assert_eq!(panels.len(), 2);
+    assert_eq!(panels[0]["content"]["panel_id"], "mine");
+    assert_eq!(panels[1]["content"]["panel_id"], "identity");
+    assert!(panels.iter().all(|panel| panel["height"] == "auto"));
     let tiles = view.public_state["tiles"].as_array().unwrap();
     assert_eq!(tiles.len(), b.tiles.len());
     for t in &b.tiles {
@@ -587,4 +580,21 @@ fn fallback_finishes_three_rounds_reproducibly_in_all_boundary_sizes() {
     ] {
         assert_eq!(finish(count, mode, 100), finish(count, mode, 100));
     }
+}
+
+#[test]
+fn port_hints_follow_legal_placements_and_ignore_hidden_goals() {
+    let mut b = board(3, Mode::Base, &mut Seeded(5));
+    b.players[0].hand = vec![card("my-road", 220)];
+    let directions = |b:&Board| seat_view(b,0).private_state["hand"][0]["directions"].clone();
+    let hints = directions(&b);
+    let frontier = crate::mine::Mine::new(&b.tiles).borders();
+    let placements = crate::mine::Mine::placements(&frontier, 220);
+    for (i,flip) in [false,true].into_iter().enumerate() {
+        assert_eq!(hints[i][1]==0, placements.iter().any(|t| t.flipped==flip));
+    }
+    b.goals.swap(0,1);
+    assert_eq!(hints,directions(&b));
+    let observer = b.project(viewer("viewer",ViewerAccess::Spectator));
+    assert!(observer.private_state.get("hand").is_none());
 }
